@@ -79,12 +79,24 @@ class Begin(BaseModel):
     turn: int = Field(gt=0)
 
 
+class PlaybackBoundary(BaseModel):
+    type: Literal["playback_start", "playback_stop"]
+    turn: int = Field(gt=0)
+    at_ms: float = Field(ge=0, allow_inf_nan=False)
+
+
+class ClockSync(BaseModel):
+    type: Literal["clock_sync"]
+    client_ms: float = Field(ge=0, allow_inf_nan=False)
+
+
 class TurnEnd(BaseModel):
     type: Literal["turn_end"]
     turn: int = Field(gt=0)
     text: str = Field(max_length=6000)
     duration: float = Field(ge=0, le=600)
     latency_ms: float | None = Field(default=None, ge=0, le=60_000)
+    replay_valid: bool = False
 
 
 class Source(BaseModel):
@@ -101,24 +113,34 @@ class Reset(BaseModel):
     type: Literal["reset"]
 
 
-COMMAND = TypeAdapter(Annotated[Begin | TurnEnd | Source | Toggle | Reset, Field(discriminator="type")])
+COMMAND = TypeAdapter(Annotated[
+    Begin | PlaybackBoundary | ClockSync | TurnEnd | Source | Toggle | Reset,
+    Field(discriminator="type"),
+])
 sessions: dict[UUID, tuple[Session, float, WebSocket | None]] = {}
 
 
-async def handle(session: Session, message: str) -> str | None:
+async def handle(session: Session, message: str) -> dict | str | None:
     try:
         command = COMMAND.validate_json(message)
     except ValidationError:
         return "Invalid dashboard command."
 
     now = monotonic()
-    if isinstance(command, Begin):
+    if isinstance(command, ClockSync):
+        return {"type": "clock_sync", "client_ms": command.client_ms, "server_ms": now * 1000}
+    if isinstance(command, PlaybackBoundary):
+        session.mark_playback(command.turn, command.type == "playback_start", command.at_ms / 1000, now)
+    elif isinstance(command, Begin):
         if command.type == "playback":
             session.begin(command.turn, now)
         else:
             session.cancel(command.turn)
     elif isinstance(command, TurnEnd):
-        reply = session.finish(command.turn, command.text, command.duration, command.latency_ms, now)
+        reply = session.finish(
+            command.turn, command.text, command.duration, command.latency_ms, now,
+            replay_valid=command.replay_valid,
+        )
         if reply and reply["text"]:
             try:
                 save_reply(reply)
@@ -130,8 +152,8 @@ async def handle(session: Session, message: str) -> str | None:
             session.fam_enabled = command.enabled
         else:
             session.stopped = command.enabled
-            if isinstance(session.source, StewReplaySource):
-                session.source.previous = None
+            if command.enabled:
+                session.discard_replay()
     else:
         if session.turn:
             return "Wait for tutor playback to finish before resetting the signal."
@@ -159,8 +181,7 @@ async def signal_socket(socket: WebSocket, session_id: UUID) -> None:
     existing = sessions.get(session_id)
     session = existing[0] if existing else Session()
     sessions[session_id] = session, now, socket
-    if isinstance(session.source, StewReplaySource):
-        session.source.previous = None
+    session.discard_replay()
     session.last_tick = now
 
     await socket.accept()
@@ -176,9 +197,13 @@ async def signal_socket(socket: WebSocket, session_id: UUID) -> None:
             if done:
                 message = incoming.result()
                 incoming = asyncio.create_task(socket.receive_text())
-                if error := await handle(session, message):
-                    await socket.send_json({"type": "error", "message": error})
-                await socket.send_json({**session.snapshot(), "acknowledged": True})
+                result = await handle(session, message)
+                if isinstance(result, dict):
+                    await socket.send_json(result)
+                else:
+                    if result:
+                        await socket.send_json({"type": "error", "message": result})
+                    await socket.send_json({**session.snapshot(), "acknowledged": True})
             now = monotonic()
             if now >= due:
                 due = now + 1
@@ -190,4 +215,5 @@ async def signal_socket(socket: WebSocket, session_id: UUID) -> None:
         incoming.cancel()
         await asyncio.gather(incoming, return_exceptions=True)
         if sessions[session_id][2] is socket:
+            session.discard_replay()
             sessions[session_id] = session, monotonic(), None

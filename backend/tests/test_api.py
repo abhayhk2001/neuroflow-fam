@@ -14,6 +14,10 @@ def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
             state = ws.receive_json()
             turn = state["turn"]
             assert state["mode"] == "MODE_A"
+            ws.send_json({"type": "clock_sync", "client_ms": 1500})
+            clock = ws.receive_json()
+            assert clock["type"] == "clock_sync" and clock["client_ms"] == 1500
+            assert clock["server_ms"] > 0
             ws.send_json({"type": "playback", "turn": turn})
             assert ws.receive_json()["playing"]
             ws.send_json({

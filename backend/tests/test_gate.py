@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from app.modes import Mode
 from app.session import Session
@@ -6,26 +7,54 @@ from app.signal import LoadEstimator
 from app.sources import STEW_RATE, StewReplaySource
 
 
-def test_replay_gate_excludes_partial_chunks_and_gaps(monkeypatch):
-    waveform = np.tile(np.arange(STEW_RATE, dtype=float)[:, None], (5, 4))
+@pytest.fixture
+def replay_session(monkeypatch):
+    waveform = np.repeat(np.arange(8, dtype=float), STEW_RATE)[:, None].repeat(4, axis=1)
     monkeypatch.setattr("app.sources.replay_recordings", lambda: ((0.0, 1.0), waveform))
     replay = StewReplaySource()
     calls = []
-    monkeypatch.setattr(replay.estimator, "observe", lambda window: calls.append(window) or 0.4)
+    monkeypatch.setattr(
+        replay.estimator, "observe", lambda window: calls.append(tuple(window[::STEW_RATE, 0])) or 0.4
+    )
     session = Session()
     session.reset(0, replay)
-    session.tick(1)
+    return session, calls
+
+
+def test_replay_gate_excludes_partial_chunks_and_pauses(replay_session):
+    session, calls = replay_session
+    turn = session.turn_id
+    session.begin(turn, 0)
+    session.mark_playback(turn, True, 0, 0)
+    for now in (1, 2, 3):
+        session.tick(now)
     assert not calls
-    session.begin(session.turn_id, 1.5)
-    session.tick(2)
-    session.tick(3)
-    assert not calls
+    session.mark_playback(turn, False, 2.6, 3.1)
+    session.mark_playback(turn, True, 2.9, 3.1)
     session.tick(4)
-    assert len(calls) == 1
-    assert len(calls[0]) == 2 * STEW_RATE
-    session.finish(session.turn_id, "", 2.5, None, 4.1)
     session.tick(5)
-    assert len(calls) == 1
+    session.mark_playback(turn, False, 5.1, 5.1)
+    session.finish(turn, "", 5.1, None, 5.8)
+    session.tick(6)
+    assert calls == [(0.0, 1.0), (3.0, 4.0)]
+    assert [point["second"] for point in session.trace] == [2, 5]
+
+
+@pytest.mark.parametrize("failure", ["disconnect", "interruption", "missing_markers"])
+def test_unverified_replay_is_discarded(replay_session, failure):
+    session, calls = replay_session
+    turn = session.turn_id
+    session.begin(turn, 0)
+    session.mark_playback(turn, True, 0, 0)
+    session.tick(1)
+    session.tick(2)
+    session.mark_playback(turn, False, 2.6, 2.6)
+    if failure == "disconnect":
+        session.discard_replay()
+    elif failure == "interruption":
+        session.cancel(turn)
+    session.finish(turn, "", 2.6, None, 3.3, replay_valid=failure != "missing_markers")
+    assert not calls and not session.trace
 
 
 def test_signal_loss_is_independent_of_gate_and_recoverable():

@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from time import monotonic
 
+import numpy as np
+
 from .fam import AssociationMatrix, sentences
 from .modes import RULES, Mode, ModeScorer, thresholds
 from .sources import BACKEND, STEW_SUBJECT, ScriptedSource, StewReplaySource
@@ -11,6 +13,7 @@ from .sources import BACKEND, STEW_SUBJECT, ScriptedSource, StewReplaySource
 LESSON = json.loads((BACKEND / "lesson.json").read_text())
 SEGMENTS = LESSON["segments"]
 SIGNAL_TIMEOUT = 10
+MAX_TURN_SECONDS = 600
 
 
 @dataclass
@@ -18,6 +21,12 @@ class Turn:
     started: float
     mode: Mode
     scores: list[float] = field(default_factory=list)
+    replay_windows: deque[tuple[float, float, np.ndarray]] = field(
+        default_factory=lambda: deque(maxlen=MAX_TURN_SECONDS)
+    )
+    playback_intervals: list[tuple[float, float]] = field(default_factory=list)
+    playback_start: float | None = None
+    replay_valid: bool = True
 
 
 class Session:
@@ -31,6 +40,7 @@ class Session:
         if source is not None:
             self.source = source
         self.started = self.last_raw = self.last_tick = now
+        self.previous_chunk_start: float | None = None
         self.turn_id += 1
         self.index = 0
         self.turn: Turn | None = None
@@ -43,9 +53,35 @@ class Session:
     def begin(self, turn_id: int, now: float) -> None:
         if turn_id != self.turn_id or self.turn is not None:
             return
-        if isinstance(self.source, StewReplaySource):
-            self.source.previous = None
         self.turn = Turn(now, self.scorer.mode)
+
+    def mark_playback(self, turn_id: int, playing: bool, at: float, now: float) -> None:
+        turn = self.turn
+        if (turn_id != self.turn_id or turn is None or not turn.replay_valid
+                or not isinstance(self.source, StewReplaySource)):
+            return
+        if not turn.started <= at <= min(now + 0.5, turn.started + MAX_TURN_SECONDS):
+            self.discard_replay()
+        elif playing:
+            if turn.playback_start is not None or (turn.playback_intervals and at < turn.playback_intervals[-1][1]):
+                self.discard_replay()
+            else:
+                turn.playback_start = at
+        elif turn.playback_start is not None:
+            if at > turn.playback_start:
+                if len(turn.playback_intervals) == MAX_TURN_SECONDS:
+                    self.discard_replay()
+                else:
+                    turn.playback_intervals.append((turn.playback_start, at))
+            turn.playback_start = None
+
+    def discard_replay(self) -> None:
+        self.previous_chunk_start = None
+        if self.turn:
+            self.turn.replay_valid = False
+            self.turn.replay_windows.clear()
+            self.turn.playback_intervals.clear()
+            self.turn.playback_start = None
 
     def tick(self, now: float) -> bool:
         previous_tick, self.last_tick = self.last_tick, now
@@ -55,18 +91,21 @@ class Session:
                 self.scorer.clear()
                 if self.turn:
                     self.turn.scores.clear()
+                self.discard_replay()
                 return True
             return False
 
         self.last_raw = now
         recovered, self.signal_lost = self.signal_lost, False
         if isinstance(self.source, StewReplaySource):
-            # A whole one-second chunk must have arrived since playback began.
-            score = self.source.read(self.turn is not None and self.turn.started <= previous_tick)
-        else:
-            score = self.source.read(self.index) if self.turn else None
-        if self.turn is None or score is None:
+            window = self.source.read()
+            start, self.previous_chunk_start = self.previous_chunk_start, previous_tick
+            if self.turn and self.turn.replay_valid and window is not None and start is not None:
+                self.turn.replay_windows.append((start, now, window))
             return recovered
+        if self.turn is None:
+            return recovered
+        score = self.source.read(self.index)
         self.turn.scores.append(score)
         self.add_point(score, self.turn.mode, now)
         return True
@@ -83,14 +122,22 @@ class Session:
         return self.fam.offset(self.segment["x_planned"]) if self.fam_enabled else 0.0
 
     def finish(
-        self, turn_id: int, text: str, duration: float, latency_ms: float | None, now: float
+        self, turn_id: int, text: str, duration: float, latency_ms: float | None, now: float,
+        *, replay_valid: bool = True,
     ) -> dict | None:
         if turn_id != self.turn_id or self.turn is None:
             return None
 
         turn, self.turn = self.turn, None
         segment = self.segment
-        if isinstance(self.source, ScriptedSource) and not self.stopped:
+        if isinstance(self.source, StewReplaySource):
+            if replay_valid and turn.replay_valid and turn.playback_start is None:
+                for start, end, window in turn.replay_windows:
+                    if any(left <= start and end <= right for left, right in turn.playback_intervals):
+                        if (score := self.source.estimator.observe(window)) is not None:
+                            turn.scores.append(score)
+                            self.add_point(score, turn.mode, end)
+        elif not self.stopped:
             # Simulation supplies three equal scores even when a voice reply is too brief.
             level = self.source.read(self.index)
             if not turn.scores:

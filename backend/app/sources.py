@@ -47,17 +47,11 @@ class StewReplaySource:
         baseline, self.task = replay_recordings()
         self.estimator = LoadEstimator(STEW_RATE)
         self.estimator.baseline = baseline
-        self.previous: np.ndarray | None = None
         self.position = 0
 
-    def read(self, listening: bool) -> float | None:
-        if self.position == 0 or not listening:
-            self.previous = None
-        chunk = self.task[self.position : self.position + STEW_RATE]
+    def read(self) -> np.ndarray | None:
+        end = self.position + STEW_RATE
         self.position = (self.position + STEW_RATE) % len(self.task)
-        if not listening:
+        if end < 2 * STEW_RATE:
             return None
-        previous, self.previous = self.previous, chunk
-        if previous is None:
-            return None
-        return self.estimator.observe(np.concatenate((previous, chunk)))
+        return self.task[end - 2 * STEW_RATE : end]
