@@ -14,26 +14,33 @@ function Dashboard() {
   const { snapshot, signalConnected } = tutor;
 
   return (
-    <div className="site">
+    <>
       <header className="topbar">
         <div className="wrap">
-          <a className="brand" href="#workspace" aria-label="NeuroFlow-FAM workspace"><span className="brand-mark" aria-hidden="true" />NeuroFlow<span> / FAM</span></a>
-          <nav aria-label="Dashboard"><a href="#workspace">Workspace</a><a href="#results">Results</a></nav>
+          <a className="brand" href="#" aria-label="NeuroFlow-FAM home">NEUROFLOW<span>-FAM</span></a>
+          <nav aria-label="Dashboard">
+            <a href="#workspace">Live demo</a>
+            <a href="#results">Evidence</a>
+          </nav>
         </div>
       </header>
-      <main className="wrap" id="workspace">
+      <main className="wrap">
         <div className="intro">
-          <div><p>Voice tutor</p><h1>How a neuron fires</h1></div>
-          <p>Use headphones for the voice session.</p>
+          <div className="intro-copy">
+            <h1>Watch the<br /> tutor <span>adapt.</span></h1>
+            <p>Follow a lesson on how a neuron fires and see how estimated cognitive load shapes the tutor’s next reply.</p>
+          </div>
+          <div className="intro-art" aria-hidden="true" />
         </div>
-        <Controls tutor={tutor} />
+        <Controls tutor={tutor} id="workspace" />
         <div className="status-area">
           {tutor.voiceError && <p className="notice" role="alert">{tutor.voiceError}</p>}
           {tutor.signalError && <p className="notice" role="alert">{tutor.signalError}</p>}
           {snapshot?.signal_lost && <p className="notice" role="alert">No signal for 10 seconds. Standard mode restored. The voice call can continue.</p>}
           {snapshot?.source === "stew"
-            ? <p>Illustrative STEW subject {String(snapshot.replay_subject).padStart(2, "0")} · stored rest baseline</p>
+            ? <p>Replaying STEW subject {String(snapshot.replay_subject).padStart(2, "0")} with a stored rest baseline.</p>
             : <p>Scripted load changes with each lesson turn.</p>}
+          <p>Use headphones for the voice session.</p>
         </div>
         <div className="dashboard-grid">
           <LoadTrace state={snapshot} />
@@ -43,9 +50,12 @@ function Dashboard() {
             toggle={(enabled) => tutor.control({ type: "fam", enabled })} />
         </div>
         <ResultsPanel revision={snapshot?.replies.at(-1)?.timestamp} connected={signalConnected} />
-        <footer>Scripted and replay signals are open-loop. Learning outcomes are untested.</footer>
+        <footer>
+          <span className="brand">NEUROFLOW<span>-FAM</span></span>
+          <p>Scripted and replay signals are open-loop. Learning outcomes are untested.</p>
+        </footer>
       </main>
-    </div>
+    </>
   );
 }
 

@@ -4,7 +4,7 @@ import { useTutor } from "../lib/use-tutor";
 
 type Tutor = ReturnType<typeof useTutor>;
 
-export function Controls({ tutor }: { tutor: Tutor }) {
+export function Controls({ tutor, id }: { tutor: Tutor; id: string }) {
   const { snapshot, phase, signalConnected, voiceConnected, voiceStarting, ready } = tutor;
   const status = !signalConnected ? "Connecting signal"
     : voiceStarting ? "Connecting voice"
@@ -17,18 +17,18 @@ export function Controls({ tutor }: { tutor: Tutor }) {
     : "Voice disconnected";
 
   return (
-    <section className="panel controls" aria-label="Session controls">
-      <div>
+    <section className="controls" id={id} aria-label="Session controls">
+      <div className="source-control">
         <label htmlFor="source">Signal source</label>
         <select id="source" value={snapshot?.source ?? "scripted"}
           disabled={!signalConnected || phase !== "idle"}
           onChange={(event) => tutor.control({ type: "source", source: event.target.value === "stew" ? "stew" : "scripted" })}>
           <option value="scripted">Scripted</option>
-          <option value="stew">Replay: not closed-loop</option>
+          <option value="stew">STEW replay</option>
         </select>
       </div>
       <div className="control-feedback" role="status">
-        <span className={ready ? "status-dot active" : "status-dot"} />
+        <span className="status-dot" data-connected={voiceConnected} />
         <span>{status}</span>
       </div>
       <div className="control-actions">
@@ -40,7 +40,7 @@ export function Controls({ tutor }: { tutor: Tutor }) {
         {voiceConnected || voiceStarting
           ? <button onClick={tutor.disconnectVoice}>{voiceStarting ? "Cancel" : "End call"}</button>
           : <button className="primary" disabled={!signalConnected} onClick={tutor.connectVoice}>Connect voice</button>}
-        <button className={voiceConnected ? "primary" : ""} disabled={!ready} onClick={tutor.next}>Next <span aria-hidden="true">→</span></button>
+        <button className={voiceConnected ? "primary next" : "next"} disabled={!ready} onClick={tutor.next}>Next</button>
       </div>
     </section>
   );

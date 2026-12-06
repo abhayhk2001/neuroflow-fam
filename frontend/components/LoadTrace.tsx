@@ -23,37 +23,40 @@ export function LoadTrace({ state }: { state: Snapshot | null }) {
       <div className="panel-heading">
         <div>
           <h2 id="trace-title">Load trace</h2>
-          <p>Smoothed load score · baseline z-score</p>
+          <p>Smoothed load relative to baseline (z-score)</p>
         </div>
-        <div className="trace-score" aria-label="Latest load score">{last?.load.toFixed(2) ?? "—"}</div>
+        <div className="trace-reading">
+          <span>Latest score</span>
+          <strong>{last?.load.toFixed(2) ?? "—"}</strong>
+        </div>
       </div>
       <div className="chart" role="img" aria-label="Cognitive load chart with standard, scaffolded and recovery thresholds">
         <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 700, height: 250 }}>
-          <LineChart data={visible} margin={{ top: 14, right: 20, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke="#293941" strokeDasharray="2 5" />
+          <LineChart data={visible} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke="var(--line)" strokeDasharray="2 5" vertical={false} />
             <XAxis dataKey="second" type="number" domain={[start, end]} allowDataOverflow
-              tickFormatter={(second) => `${second}s`} tick={{ fill: "#94aab0", fontSize: 11 }} tickLine={false} axisLine={false} />
-            <YAxis type="number" domain={[low, high]} width={38}
-              tick={{ fill: "#94aab0", fontSize: 11 }} tickLine={false} axisLine={false} />
-            <ReferenceArea y1={low} y2={b} fill={modes.MODE_A.color} fillOpacity={0.06} stroke="none" />
-            <ReferenceArea y1={b} y2={c} fill={modes.MODE_B.color} fillOpacity={0.09} stroke="none" />
-            <ReferenceArea y1={c} y2={high} fill={modes.MODE_C.color} fillOpacity={0.1} stroke="none" />
+              tickFormatter={(second) => `${second}s`} tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis type="number" domain={[low, high]} allowDataOverflow width={42}
+              tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
+            <ReferenceArea y1={low} y2={b} fill={modes.MODE_A.color} fillOpacity={0.09} stroke="none" />
+            <ReferenceArea y1={b} y2={c} fill={modes.MODE_B.color} fillOpacity={0.13} stroke="none" />
+            <ReferenceArea y1={c} y2={high} fill={modes.MODE_C.color} fillOpacity={0.07} stroke="none" />
             <ReferenceLine y={b} stroke={modes.MODE_B.color} strokeDasharray="4 5" />
             <ReferenceLine y={c} stroke={modes.MODE_C.color} strokeDasharray="4 5" />
             <Tooltip labelFormatter={(second) => `${second}s`}
               formatter={(value) => Number(value).toFixed(2)}
-              contentStyle={{ background: "#101d22", border: "1px solid #3c555b", borderRadius: 6 }} />
-            <Line type="monotone" name="Load" dataKey="load" stroke="#8df1d2" strokeWidth={2.5}
-              dot={{ r: 2.5, fill: "#8df1d2", strokeWidth: 0 }} isAnimationActive={false} />
+              contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 8 }} />
+            <Line type="monotone" name="Load" dataKey="load" stroke="var(--blue)" strokeWidth={2.5}
+              dot={{ r: 2.5, fill: "var(--blue)", strokeWidth: 0 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
         {points.length === 0 && <span className="chart-empty">Waiting for tutor playback</span>}
       </div>
       <div className="trace-legend">
         {Object.entries(modes).map(([key, mode]) => (
-          <span key={key}><i style={{ background: mode.color }} />{mode.name}</span>
+          <span key={key}><i style={{ background: mode.color }} aria-hidden="true" />{mode.name}</span>
         ))}
-        <span className="trace-thresholds">B {b.toFixed(2)} · C {c.toFixed(2)}</span>
+        <span className="trace-thresholds">Thresholds <strong>B {b.toFixed(2)} / C {c.toFixed(2)}</strong></span>
       </div>
     </section>
   );

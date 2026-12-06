@@ -16,9 +16,9 @@ function Heatmap({ weights }: { weights?: number[][] }) {
             <th scope="row">{feature}</th>
             {[0, 1, 2].map((column) => {
               const value = weights?.[index]?.[column] ?? 0;
-              const alpha = Math.min(0.8, 0.08 + Math.abs(value) * 1.8);
-              const color = value < 0 ? `rgb(255 156 144 / ${alpha})` : `rgb(28 126 104 / ${alpha})`;
-              return <td key={column} style={{ backgroundColor: color }}>{value.toFixed(2)}</td>;
+              const strength = Math.min(72, Math.abs(value) * 200);
+              const hue = value < 0 ? "var(--mode-b)" : "var(--mode-a)";
+              return <td key={column} style={{ backgroundColor: `color-mix(in srgb, ${hue} ${strength}%, var(--blue-wash))` }}>{value.toFixed(2)}</td>;
             })}
           </tr>
         ))}
@@ -49,13 +49,17 @@ export function FamHeatmap({ state, connected, toggle }: {
   return (
     <section className="panel fam-panel" aria-labelledby="fam-title">
       <div className="panel-heading">
-        <div><h2 id="fam-title">Feature associations</h2><p>Weights from scripted or replay data are illustrative.</p></div>
-        <label className="toggle"><input type="checkbox" checked={state?.fam_enabled ?? false} disabled={!connected}
-          onChange={(event) => toggle(event.target.checked)} /> FAM</label>
+        <div><h2 id="fam-title">Feature associations</h2><p>Illustrative weights from scripted or replay data.</p></div>
+        <label className="toggle">
+          <input type="checkbox" checked={state?.fam_enabled ?? false} disabled={!connected}
+            onChange={(event) => toggle(event.target.checked)} />
+          <span className="switch-track" aria-hidden="true" />
+          FAM
+        </label>
       </div>
       <Heatmap weights={state?.weights} />
       <div className="fam-actions">
-        <span>Upcoming threshold offset <strong>{state?.offset.toFixed(2) ?? "0.00"}</strong></span>
+        <span>Next threshold offset <strong>{state?.offset.toFixed(2) ?? "0.00"}</strong></span>
         <button disabled={loading || !connected} onClick={run}>{loading ? "Running…" : "Run FAM scenario"}</button>
       </div>
       {error && <p role="alert" className="notice">{error}</p>}

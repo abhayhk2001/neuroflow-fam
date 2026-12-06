@@ -3,9 +3,9 @@ export type Source = "scripted" | "stew";
 export type Phase = "idle" | "waiting" | "playing" | "scoring" | "resetting";
 
 export const modes = {
-  MODE_A: { letter: "A", name: "Standard", color: "#70ddbd", rule: "Full explanation" },
-  MODE_B: { letter: "B", name: "Scaffolded", color: "#f7c278", rule: "Up to two short sentences" },
-  MODE_C: { letter: "C", name: "Recovery", color: "#ff9c90", rule: "One sentence and a comprehension check" },
+  MODE_A: { letter: "A", name: "Standard", color: "var(--mode-a)", rule: "Full explanation" },
+  MODE_B: { letter: "B", name: "Scaffolded", color: "var(--mode-b)", rule: "Up to two short sentences" },
+  MODE_C: { letter: "C", name: "Recovery", color: "var(--mode-c)", rule: "One sentence and a comprehension check" },
 };
 
 export type Point = { second: number; load: number; mode: Mode };

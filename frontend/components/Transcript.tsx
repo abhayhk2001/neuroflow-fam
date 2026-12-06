@@ -8,7 +8,10 @@ export function Transcript({ replies }: { replies: Reply[] }) {
         <div><h2 id="transcript-title">Tutor replies</h2><p>How each lesson segment was delivered</p></div>
       </div>
       {replies.length === 0 ? (
-        <p className="empty-detail">Connect voice, then press Next or say “continue” when the mode is set.</p>
+        <div className="empty-detail">
+          <strong>No replies yet</strong>
+          <p>Connect voice, then press Next or say “continue” when the mode is set.</p>
+        </div>
       ) : (
         <ol aria-live="polite">
           {[...replies].reverse().map((reply) => (
