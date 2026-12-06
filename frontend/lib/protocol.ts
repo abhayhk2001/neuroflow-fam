@@ -48,10 +48,15 @@ export type Completion = {
   text: string;
   duration: number;
   latency_ms: number | null;
+  replay_valid: boolean;
 };
+
+export type ClockSync = { type: "clock_sync"; client_ms: number; server_ms: number };
 
 export type Command =
   | { type: "playback" | "cancel"; turn: number }
+  | { type: "playback_start" | "playback_stop"; turn: number; at_ms: number }
+  | { type: "clock_sync"; client_ms: number }
   | Completion
   | { type: "reset" }
   | { type: "source"; source: Source }

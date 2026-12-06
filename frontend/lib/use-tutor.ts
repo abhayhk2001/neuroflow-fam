@@ -2,13 +2,22 @@
 
 import { useConversation } from "@elevenlabs/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Command, Completion, endpoint, Phase, request, Snapshot } from "./protocol";
+import { ClockSync, Command, Completion, endpoint, Phase, request, Snapshot } from "./protocol";
 
 const PLAYBACK_DEBOUNCE_MS = 700;
 const RESPONSE_TIMEOUT_MS = 30000;
 const MAX_RECONNECTS = 3;
+const MAX_CLOCK_RTT_MS = 100;
+// shortcut: wired output guard for the local demo, validate the margin for other devices.
+const OUTPUT_GUARD_MS = 150;
 
-type Playback = { turn: number; started: number; end?: Completion | { type: "cancel"; turn: number } };
+type Playback = {
+  turn: number;
+  started: number;
+  gateOpen: boolean;
+  timingLost: boolean;
+  end?: Completion | { type: "cancel"; turn: number };
+};
 
 export function useTutor() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -20,6 +29,7 @@ export function useTutor() {
   const [applied, setApplied] = useState("");
 
   const socket = useRef<WebSocket | null>(null);
+  const clock = useRef<{ lower: number; upper: number } | null>(null);
   const sessionId = useRef("");
   const snapshotRef = useRef<Snapshot | null>(null);
   const playback = useRef<Playback | null>(null);
@@ -44,6 +54,16 @@ export function useTutor() {
     requestTime.current = null;
   }, []);
 
+  function cancelReply() {
+    window.clearTimeout(finished.current);
+    transcript.current = "";
+    latency.current = null;
+    const active = playback.current;
+    if (!active || active.end) return;
+    active.end = { type: "cancel", turn: active.turn };
+    send(active.end);
+  }
+
   const voice = useConversation({
     onConnect: () => {
       setVoiceStarting(false);
@@ -61,15 +81,8 @@ export function useTutor() {
       setVoiceError("ElevenLabs reported a voice error. Check microphone permissions and agent settings.");
     },
     onDisconnect: ({ reason }) => {
-      window.clearTimeout(finished.current);
       clearReplyTimer();
-      transcript.current = "";
-      latency.current = null;
-      const active = playback.current;
-      if (active && !active.end) {
-        active.end = { type: "cancel", turn: active.turn };
-        send(active.end);
-      }
+      cancelReply();
       setApplied("");
       setPhase("idle");
       if (voiceDesired.current && reason === "error") {
@@ -87,14 +100,30 @@ export function useTutor() {
         latency.current = performance.now() - requestTime.current;
       }
     },
+    onAudioAlignmentPlayback: () => {
+      const active = playback.current;
+      const bounds = clock.current;
+      if (!active || active.end || active.gateOpen || active.timingLost || !bounds) return;
+      active.gateOpen = send({
+        type: "playback_start",
+        turn: active.turn,
+        at_ms: performance.now() + bounds.upper + OUTPUT_GUARD_MS,
+      });
+    },
+    onInterruption: () => {
+      if (!playback.current || playback.current.end) return;
+      cancelReply();
+      setPhase("scoring");
+    },
     onModeChange: ({ mode }) => {
       window.clearTimeout(finished.current);
       if (mode === "speaking") {
         clearReplyTimer();
-        if (!playback.current) {
+        if (!playback.current || playback.current.end?.type === "cancel") {
+          if (playback.current && socket.current?.readyState !== WebSocket.OPEN) return;
           const turn = snapshotRef.current?.turn;
           if (turn === undefined) return;
-          playback.current = { turn, started: performance.now() };
+          playback.current = { turn, started: performance.now(), gateOpen: false, timingLost: false };
           send({ type: "playback", turn });
         }
         setPhase("playing");
@@ -103,7 +132,17 @@ export function useTutor() {
 
       const active = playback.current;
       if (!active || active.end) return;
-      const duration = (performance.now() - active.started) / 1000;
+      const now = performance.now();
+      const bounds = clock.current;
+      if (active.gateOpen && bounds) {
+        if (!send({ type: "playback_stop", turn: active.turn, at_ms: now + bounds.lower - OUTPUT_GUARD_MS })) {
+          active.timingLost = true;
+        }
+      } else {
+        active.timingLost = true;
+      }
+      active.gateOpen = false;
+      const duration = (now - active.started) / 1000;
       finished.current = window.setTimeout(() => {
         const completion: Completion = {
           type: "turn_end",
@@ -111,6 +150,7 @@ export function useTutor() {
           text: transcript.current.slice(0, 6000),
           duration: Math.min(600, duration),
           latency_ms: latency.current,
+          replay_valid: !active.timingLost,
         };
         active.end = completion;
         transcript.current = "";
@@ -185,9 +225,23 @@ export function useTutor() {
       const connection = new WebSocket(url);
       socket.current = connection;
       let first = true;
+      let requestedAt = -1;
+
+      function syncClock() {
+        requestedAt = performance.now();
+        send({ type: "clock_sync", client_ms: requestedAt });
+      }
 
       connection.onmessage = (message) => {
-        const event: Snapshot | { type: "error"; message: string } = JSON.parse(message.data);
+        if (stopped || socket.current !== connection) return;
+        const event: Snapshot | ClockSync | { type: "error"; message: string } = JSON.parse(message.data);
+        if (event.type === "clock_sync") {
+          const receivedAt = performance.now();
+          if (event.client_ms === requestedAt && receivedAt - requestedAt <= MAX_CLOCK_RTT_MS) {
+            clock.current = { lower: event.server_ms - receivedAt, upper: event.server_ms - requestedAt };
+          }
+          return;
+        }
         if (event.type === "error") {
           setSignalError(event.message);
           return;
@@ -198,7 +252,10 @@ export function useTutor() {
           setPhase("idle");
         }
         if (event.acknowledged) {
-          if (active?.end?.type === "cancel" && !event.playing) playback.current = null;
+          if (active?.end?.type === "cancel" && !event.playing) {
+            playback.current = null;
+            setPhase("idle");
+          }
           setPhase((current) => current === "resetting" ? "idle" : current);
         }
         snapshotRef.current = event;
@@ -209,6 +266,7 @@ export function useTutor() {
           attempt = 0;
           setChannel(++generation);
           setSignalError("");
+          syncClock();
           if (active?.turn === event.turn) {
             if (active.end?.type !== "cancel") send({ type: "playback", turn: active.turn });
             if (active.end) send(active.end);
@@ -220,6 +278,11 @@ export function useTutor() {
       connection.onclose = () => {
         if (stopped) return;
         socket.current = null;
+        clock.current = null;
+        if (playback.current) {
+          playback.current.gateOpen = false;
+          playback.current.timingLost = true;
+        }
         setChannel(0);
         setApplied("");
         setSignalError("Signal connection lost. Reconnecting…");
