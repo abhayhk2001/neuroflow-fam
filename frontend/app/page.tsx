@@ -13,6 +13,7 @@ import { useTutor } from "../lib/use-tutor";
 function Dashboard() {
   const tutor = useTutor();
   const { snapshot, signalConnected } = tutor;
+  const voiceActive = tutor.voiceStarting || tutor.voiceConnected;
 
   return (
     <>
@@ -40,10 +41,10 @@ function Dashboard() {
           {snapshot?.signal_lost && <p className="notice" role="alert">No signal for 10 seconds. Standard mode restored. The voice call can continue.</p>}
           {snapshot?.source === "stew"
             ? <p>Replaying STEW subject {String(snapshot.replay_subject).padStart(2, "0")} with a stored rest baseline.</p>
-            : <p>Scripted load changes with each lesson turn.</p>}
+            : <p>{voiceActive ? "Scripted load changes with each lesson turn." : "Connect voice to show the scripted EEG."}</p>}
           <p>Use headphones for the voice session.</p>
         </div>
-        {snapshot?.scripted_load != null && (
+        {voiceActive && snapshot?.scripted_load != null && (
           <ScriptedEeg target={snapshot.scripted_load} paused={snapshot.stopped || !signalConnected} />
         )}
         <div className="dashboard-grid">

@@ -58,7 +58,7 @@ Browser (Next.js)                          Backend (FastAPI)
 The Next.js dashboard (`http://localhost:3000`) includes:
 
 - **Session Controls:** Switch between **Scripted** and **STEW replay**, **Stop/Resume signal**, **Reset**, **Connect voice**, and **Next**.
-- **Load Trace:** STEW starts at a clean stretch and plots z-scores before voice connects. Gaps indicate rejected EEG windows. Scripted mode displays the matched STEW EEG clip for the current segment and plots the scripted target during playback. Both modes show dynamic `Mode A / B / C` bands and threshold lines.
+- **Load Trace:** STEW starts at a clean stretch and plots z-scores before voice connects. Gaps indicate rejected EEG windows. In Scripted mode, **Connect voice** starts the display of the matched STEW EEG clip for the current segment, and playback plots the scripted target. Both modes show dynamic `Mode A / B / C` bands and threshold lines.
 - **Delivery Mode & Tutor Replies:** Current mode, progress across the 7-segment *"How a neuron fires"* lesson outline (`backend/lesson.json`), and transcript history with sentence counts.
 - **Feature Associations (FAM):** Live `5 × 3` weight heatmap, on/off toggle, and **Run FAM scenario** button comparing the same `0.60` load turn with FAM off (`MODE_A` at `0.80`) vs. FAM on (`MODE_B` at `0.53`).
 - **Evidence Panel:** STEW `X/48` paired rest/task chart, `MODE_B`/`MODE_C` sentence-rule compliance meters, Next-to-first-audio latency summary, and `MODE_A` vs. `MODE_C` side-by-side comparison.
