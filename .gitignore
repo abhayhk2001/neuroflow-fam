@@ -1,0 +1,13 @@
+.DS_Store
+.env
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+frontend/out/
+next-env.d.ts
+*.tsbuildinfo
+results/
+data/stew/

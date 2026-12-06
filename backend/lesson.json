@@ -1,0 +1,13 @@
+{
+  "title": "How a neuron fires",
+  "glossary": ["action potential", "resting potential", "ion", "membrane", "threshold", "depolarization", "voltage-gated sodium channel", "repolarization", "potassium channel", "refractory period", "axon", "myelin"],
+  "segments": [
+    {"title": "Resting potential", "topic": "At rest, the inside of a neuron is negative relative to the outside. Explain that ions and the cell membrane help maintain this voltage difference.", "x_planned": [0.25, 0.4, 0.4, 0.25, 1]},
+    {"title": "Reaching threshold", "topic": "Incoming signals can make the inside less negative. If the change reaches threshold, the neuron fires an action potential.", "x_planned": [0.2, 0.3, 0.6, 0.25, 1]},
+    {"title": "Depolarization", "topic": "Voltage-gated sodium channels open and sodium ions enter the cell, driving the rising phase. For the recovery question, ask which ion enters the cell. The answer is sodium.", "x_planned": [0.45, 0.5, 1, 0.5, 1]},
+    {"title": "Repolarization", "topic": "Sodium channels inactivate and potassium channels open. Potassium leaves the neuron, bringing the voltage back down.", "x_planned": [0.35, 0.5, 1, 0.35, 1]},
+    {"title": "Refractory period", "topic": "After a spike, the neuron briefly cannot fire or needs a stronger input. Sodium channels recover, and the cell returns toward its resting voltage.", "x_planned": [0.3, 0.45, 0.75, 0.3, 1]},
+    {"title": "Along the axon", "topic": "One region of the axon brings the next to threshold. In myelinated axons the signal regenerates at gaps in the myelin.", "x_planned": [0.3, 0.4, 0.75, 0.3, 1]},
+    {"title": "Putting it together", "topic": "Recap resting voltage, threshold, sodium entering, and potassium leaving. Help the listener connect that sequence to a signal traveling down an axon.", "x_planned": [0.15, 0.35, 0.35, 0.2, 0]}
+  ]
+}
