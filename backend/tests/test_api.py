@@ -1,9 +1,11 @@
 from uuid import uuid4
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.fam import scripted_scenario
 
 
 def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
@@ -34,6 +36,33 @@ def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
         result = client.get("/results").json()
         assert result["latency"]["median"] == 320
         assert result["compliance"]["MODE_B"]["trials"] == 0
+
+
+def test_fam_scenario_endpoint_uses_acceptance_fixture():
+    with TestClient(main.app) as client:
+        result = client.get("/fam-scenario")
+    assert result.status_code == 200
+    assert result.json() == scripted_scenario()
+
+
+def test_fam_toggle_moves_thresholds_without_changing_mode_or_weights(monkeypatch):
+    session_id = uuid4()
+    session = main.Session()
+    session.fam.weights[2, 2] = 0.27
+    monkeypatch.setitem(main.sessions, session_id, (session, main.monotonic(), None))
+    with TestClient(main.app) as client, client.websocket_connect(f"/ws?session_id={session_id}") as ws:
+        off = ws.receive_json()
+        ws.send_json({"type": "fam", "enabled": True})
+        on = ws.receive_json()
+        ws.send_json({"type": "fam", "enabled": False})
+        restored = ws.receive_json()
+    assert on["fam_enabled"]
+    assert on["offset"] == pytest.approx(0.108)
+    for key, threshold in off["thresholds"].items():
+        assert on["thresholds"][key] == pytest.approx(threshold - on["offset"])
+    assert restored["thresholds"] == off["thresholds"]
+    assert restored["weights"] == on["weights"] == off["weights"]
+    assert restored["mode"] == on["mode"] == off["mode"] == "MODE_A"
 
 
 def test_signed_url_keeps_key_on_server(monkeypatch):
