@@ -1,0 +1,343 @@
+{
+  "higher": 30,
+  "total": 48,
+  "usable": 46,
+  "pairs": [
+    {
+      "subject": 1,
+      "rest": null,
+      "rest_clean": 0,
+      "task": 1.8008618659085922,
+      "task_clean": 90
+    },
+    {
+      "subject": 2,
+      "rest": 0.8775302458679063,
+      "rest_clean": 143,
+      "task": 0.5061712078699955,
+      "task_clean": 48
+    },
+    {
+      "subject": 3,
+      "rest": -0.38066100778341183,
+      "rest_clean": 108,
+      "task": 0.875966337075639,
+      "task_clean": 138
+    },
+    {
+      "subject": 4,
+      "rest": 0.7461493682139998,
+      "rest_clean": 91,
+      "task": 1.168261274204507,
+      "task_clean": 73
+    },
+    {
+      "subject": 5,
+      "rest": 0.5287348266692837,
+      "rest_clean": 129,
+      "task": 0.7568872586521056,
+      "task_clean": 124
+    },
+    {
+      "subject": 6,
+      "rest": 0.7602995233826504,
+      "rest_clean": 96,
+      "task": 1.4119922181043727,
+      "task_clean": 109
+    },
+    {
+      "subject": 7,
+      "rest": 0.22882063582515472,
+      "rest_clean": 147,
+      "task": 1.254599996215056,
+      "task_clean": 106
+    },
+    {
+      "subject": 8,
+      "rest": 0.4755156574790883,
+      "rest_clean": 125,
+      "task": 1.2348947432261672,
+      "task_clean": 96
+    },
+    {
+      "subject": 9,
+      "rest": -0.3762096481872783,
+      "rest_clean": 146,
+      "task": 0.07181420825654922,
+      "task_clean": 146
+    },
+    {
+      "subject": 10,
+      "rest": 1.2508356323774443,
+      "rest_clean": 146,
+      "task": 1.5841011093169401,
+      "task_clean": 130
+    },
+    {
+      "subject": 11,
+      "rest": 0.30670285590890634,
+      "rest_clean": 147,
+      "task": 0.7361881313167156,
+      "task_clean": 121
+    },
+    {
+      "subject": 12,
+      "rest": 0.1306693020468599,
+      "rest_clean": 58,
+      "task": 2.103824057483672,
+      "task_clean": 101
+    },
+    {
+      "subject": 13,
+      "rest": 1.2874264490444447,
+      "rest_clean": 110,
+      "task": 1.6584157138149918,
+      "task_clean": 74
+    },
+    {
+      "subject": 14,
+      "rest": 0.7517035897355737,
+      "rest_clean": 117,
+      "task": 0.2732183447828611,
+      "task_clean": 129
+    },
+    {
+      "subject": 15,
+      "rest": 1.717607669028164,
+      "rest_clean": 139,
+      "task": 1.0233404875663399,
+      "task_clean": 136
+    },
+    {
+      "subject": 16,
+      "rest": 0.9769266356247553,
+      "rest_clean": 79,
+      "task": 0.8398898396909408,
+      "task_clean": 59
+    },
+    {
+      "subject": 17,
+      "rest": 0.23109913981786837,
+      "rest_clean": 143,
+      "task": 0.14314499907745676,
+      "task_clean": 145
+    },
+    {
+      "subject": 18,
+      "rest": 2.146386704898057,
+      "rest_clean": 147,
+      "task": 1.3218222197892995,
+      "task_clean": 101
+    },
+    {
+      "subject": 19,
+      "rest": 0.8328468818130186,
+      "rest_clean": 136,
+      "task": 1.2744760245856803,
+      "task_clean": 138
+    },
+    {
+      "subject": 20,
+      "rest": 1.6348478996036058,
+      "rest_clean": 146,
+      "task": 0.711854095259675,
+      "task_clean": 133
+    },
+    {
+      "subject": 21,
+      "rest": 1.4935334477285869,
+      "rest_clean": 149,
+      "task": 1.0967985462739978,
+      "task_clean": 116
+    },
+    {
+      "subject": 22,
+      "rest": -0.1655525007704825,
+      "rest_clean": 118,
+      "task": 0.4821906899359935,
+      "task_clean": 90
+    },
+    {
+      "subject": 23,
+      "rest": 1.2197255250438015,
+      "rest_clean": 139,
+      "task": 1.1333563621201341,
+      "task_clean": 145
+    },
+    {
+      "subject": 24,
+      "rest": -0.22142099902131557,
+      "rest_clean": 142,
+      "task": 0.4848444338549982,
+      "task_clean": 142
+    },
+    {
+      "subject": 25,
+      "rest": 0.10665863574239173,
+      "rest_clean": 149,
+      "task": 0.7196205205858504,
+      "task_clean": 128
+    },
+    {
+      "subject": 26,
+      "rest": 1.3207893616718271,
+      "rest_clean": 130,
+      "task": 1.2415777900284497,
+      "task_clean": 114
+    },
+    {
+      "subject": 27,
+      "rest": 1.172353898371564,
+      "rest_clean": 101,
+      "task": 1.0731832926524372,
+      "task_clean": 63
+    },
+    {
+      "subject": 28,
+      "rest": 2.187601714538217,
+      "rest_clean": 101,
+      "task": 1.588760025691652,
+      "task_clean": 102
+    },
+    {
+      "subject": 29,
+      "rest": 0.4174406269184599,
+      "rest_clean": 141,
+      "task": 1.617951927423019,
+      "task_clean": 125
+    },
+    {
+      "subject": 30,
+      "rest": 1.7955888543290417,
+      "rest_clean": 99,
+      "task": 1.618928101385051,
+      "task_clean": 100
+    },
+    {
+      "subject": 31,
+      "rest": 0.5820148979971617,
+      "rest_clean": 5,
+      "task": 1.2678840069757196,
+      "task_clean": 54
+    },
+    {
+      "subject": 32,
+      "rest": 0.6644315171428776,
+      "rest_clean": 51,
+      "task": 1.3358207424983721,
+      "task_clean": 110
+    },
+    {
+      "subject": 33,
+      "rest": -0.7914475760885722,
+      "rest_clean": 37,
+      "task": 0.6895784747181773,
+      "task_clean": 73
+    },
+    {
+      "subject": 34,
+      "rest": 0.2277185119080239,
+      "rest_clean": 141,
+      "task": 0.9329959562621878,
+      "task_clean": 83
+    },
+    {
+      "subject": 35,
+      "rest": 0.7465573596497111,
+      "rest_clean": 145,
+      "task": 0.7100748769290706,
+      "task_clean": 132
+    },
+    {
+      "subject": 36,
+      "rest": 1.707683426380867,
+      "rest_clean": 35,
+      "task": 1.5640755433977447,
+      "task_clean": 79
+    },
+    {
+      "subject": 37,
+      "rest": 0.6106287293072865,
+      "rest_clean": 62,
+      "task": 0.8078970564966724,
+      "task_clean": 144
+    },
+    {
+      "subject": 38,
+      "rest": 0.9929674383004963,
+      "rest_clean": 139,
+      "task": 1.9085821062691317,
+      "task_clean": 134
+    },
+    {
+      "subject": 39,
+      "rest": 1.706159331192057,
+      "rest_clean": 133,
+      "task": 1.401066113510289,
+      "task_clean": 136
+    },
+    {
+      "subject": 40,
+      "rest": null,
+      "rest_clean": 0,
+      "task": null,
+      "task_clean": 0
+    },
+    {
+      "subject": 41,
+      "rest": 0.3378246893992095,
+      "rest_clean": 116,
+      "task": 1.4718510734017922,
+      "task_clean": 91
+    },
+    {
+      "subject": 42,
+      "rest": 0.5852533962190094,
+      "rest_clean": 144,
+      "task": 1.5258991487073177,
+      "task_clean": 132
+    },
+    {
+      "subject": 43,
+      "rest": 0.5055927879898812,
+      "rest_clean": 129,
+      "task": 1.4945544443889776,
+      "task_clean": 94
+    },
+    {
+      "subject": 44,
+      "rest": 0.5827109658159976,
+      "rest_clean": 138,
+      "task": 0.785440485306779,
+      "task_clean": 112
+    },
+    {
+      "subject": 45,
+      "rest": 0.7286468209995841,
+      "rest_clean": 130,
+      "task": 1.2649663524392316,
+      "task_clean": 80
+    },
+    {
+      "subject": 46,
+      "rest": 0.5145082648108699,
+      "rest_clean": 127,
+      "task": 1.1925183575193465,
+      "task_clean": 120
+    },
+    {
+      "subject": 47,
+      "rest": 0.6801787371860712,
+      "rest_clean": 148,
+      "task": 0.6805626132639184,
+      "task_clean": 128
+    },
+    {
+      "subject": 48,
+      "rest": 0.07858138721901692,
+      "rest_clean": 147,
+      "task": 1.0333326641179674,
+      "task_clean": 111
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+@import url(fonts.css);
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#fff}
+body{font-family:'Urbanist',sans-serif;color:#111;position:relative}
+.num{position:absolute;left:29px;top:26px;width:44px;height:44px;font:800 20px/44px 'Outfit';text-align:center}
+.mark{position:absolute;left:821px;top:28px;width:373px;text-align:center;font:800 20px/40px 'Outfit';letter-spacing:.32em}
+.kick{position:absolute;left:96px;font:700 22px/1 'Urbanist';letter-spacing:.24em;text-transform:uppercase}
+h1{position:absolute;left:96px;font:800 84px/0.98 'Outfit';text-transform:uppercase;letter-spacing:-.01em}
+.card{position:absolute;border-radius:28px;background:#CCDDFF}
+.card.black{background:#111;color:#fff}
+.card.white{background:#fff;border:2px solid #111}
+.badge{position:absolute;width:56px;height:56px;border-radius:50%;background:#1F6BFF;color:#fff;font:800 22px/56px 'Outfit';text-align:center}
+.ct{position:absolute;font:800 32px/1.1 'Outfit';text-transform:uppercase;letter-spacing:.01em}
+.cb{position:absolute;font:400 30px/1.35 'Urbanist'}
+.cb b{font-weight:800}
+.pill{position:absolute;background:#111;color:#fff;border-radius:999px;font:700 22px/54px 'Urbanist';letter-spacing:.2em;text-align:center;height:54px}
+.abs{position:absolute}
+.blue{color:#1F6BFF}.orange{color:#FF7A1A}
+</style></head><body><div class="num">05</div><div class="mark">NEUROFLOW</div>
+<div class="kick" style="top:98px">Delivery modes</div>
+<h1 style="top:142px;width:1700px">Three ways to say the same thing</h1>
+<div class="card" style="left:96px;top:330px;width:544px;height:330px"></div>
+<div class="badge" style="left:132px;top:362px">A</div>
+<div class="ct" style="left:132px;top:440px">Standard</div>
+<div class="cb" style="left:132px;top:490px;width:472px;font-size:28px">Full explanation in 3–4 sentences.</div>
+<div class="card" style="left:688px;top:330px;width:544px;height:330px"></div>
+<div class="badge" style="left:724px;top:362px;background:#FF7A1A">B</div>
+<div class="ct" style="left:724px;top:440px">Scaffolded</div>
+<div class="cb" style="left:724px;top:490px;width:472px;font-size:28px">At most two short sentences, plain words, pauses as punctuation.</div>
+<div class="card black" style="left:1280px;top:330px;width:544px;height:330px"></div>
+<div class="badge" style="left:1316px;top:362px;background:#fff;color:#111">C</div>
+<div class="ct" style="left:1316px;top:440px;color:#fff">Recovery</div>
+<div class="cb" style="left:1316px;top:490px;width:472px;font-size:28px;color:#fff">One explanatory sentence, then a short comprehension question.</div>
+<div class="abs" style="left:96px;top:716px;font:700 22px/1 Urbanist;letter-spacing:.24em;text-transform:uppercase">Mode is set once per tutor turn, from the smoothed load</div>
+<svg class="abs" style="left:96px;top:760px" width="1728" height="260" viewBox="0 0 1728 260">
+  <rect x="0" y="40" width="1728" height="64" rx="32" fill="#EEF3FF"/>
+  <rect x="0" y="40" width="738" height="64" rx="32" fill="#CCDDFF"/>
+  <rect x="738" y="40" width="480" height="64" fill="#FFD3AE"/>
+  <rect x="1218" y="40" width="510" height="64" rx="32" fill="#111"/>
+  <rect x="1190" y="40" width="60" height="64" fill="#111"/>
+  <text x="40" y="82" font-family="Outfit" font-weight="800" font-size="28" fill="#111">A · STANDARD</text>
+  <text x="780" y="82" font-family="Outfit" font-weight="800" font-size="28" fill="#111">B · SCAFFOLDED</text>
+  <text x="1262" y="82" font-family="Outfit" font-weight="800" font-size="28" fill="#fff">C · RECOVERY</text>
+  <g font-family="Urbanist" font-weight="700" font-size="24" fill="#111" text-anchor="middle">
+    <path d="M738 112v22M1218 112v22" stroke="#111" stroke-width="3"/>
+    <text x="738" y="168">enter B ≥ 0.8</text><text x="738" y="200" font-weight="400">exit → A &lt; 0.6</text>
+    <text x="1218" y="168">enter C ≥ 1.5</text><text x="1218" y="200" font-weight="400">exit → B &lt; 1.2</text>
+  </g>
+  <text x="0" y="24" font-family="Urbanist" font-weight="600" font-size="22" fill="#444">LOWER LOAD</text>
+  <text x="1728" y="24" font-family="Urbanist" font-weight="600" font-size="22" fill="#444" text-anchor="end">HIGHER LOAD</text>
+  <text x="0" y="248" font-family="Urbanist" font-weight="600" font-size="22" fill="#444">Hysteresis stops the tutor flickering between modes. Demo arc on scripted load: A → B → C → A.</text>
+</svg>
+</body></html>

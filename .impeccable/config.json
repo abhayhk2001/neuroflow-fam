@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "presentations/slides/src/slide-09.html"
+        ],
+        "createdAt": "2026-12-06T17:47:18.118Z",
+        "reason": "assistant: 84px uppercase Outfit headline matches the proposal deck template"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "presentations/slides/src/slide-08.html"
+        ],
+        "createdAt": "2026-12-06T17:47:21.175Z",
+        "reason": "assistant: only flagged text is orange #FF9A4D on #111 (~9:1), false positive"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "presentations/slides/src/slide-06.html"
+        ],
+        "createdAt": "2026-12-06T17:49:52.062Z",
+        "reason": "Agent: Rendered orange B sits on the dark FAM card and measures 8.98:1. The detector assumed white."
+      },
+      {
+        "rule": "monotonous-spacing",
+        "value": "*",
+        "files": [
+          "presentations/slides/src/slide-06.html"
+        ],
+        "createdAt": "2026-12-06T17:49:52.079Z",
+        "reason": "Agent: Repeated 12 px spacing aligns the heatmap cells. The rendered slide uses larger gaps between the title, matrix, comparison cards, and notes."
+      }
+    ]
+  }
+}
