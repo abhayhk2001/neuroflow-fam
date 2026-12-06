@@ -11,8 +11,11 @@ class LoadEstimator:
         self.baseline: tuple[float, float] | None = None
         self.smoothed = 0.0
 
+    def filter_window(self, samples: np.ndarray) -> np.ndarray:
+        return signal.sosfiltfilt(self.bandpass, signal.filtfilt(*self.notch, samples, axis=0), axis=0)
+
     def raw_load(self, samples: np.ndarray) -> float | None:
-        filtered = signal.sosfiltfilt(self.bandpass, signal.filtfilt(*self.notch, samples, axis=0), axis=0)
+        filtered = self.filter_window(samples)
         if not np.all(np.isfinite(filtered)) or np.max(np.abs(filtered)) > 100:
             return None
 

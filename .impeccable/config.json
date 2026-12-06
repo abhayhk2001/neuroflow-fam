@@ -28,7 +28,7 @@
           "presentations/slides/src/slide-06.html"
         ],
         "createdAt": "2026-12-06T17:49:52.062Z",
-        "reason": "Agent: Rendered orange B sits on the dark FAM card and measures 8.98:1. The detector assumed white."
+        "reason": "assistant: orange #FF9A4D on #111 card (~9:1) is a false positive; heatmap zeros darkened"
       },
       {
         "rule": "monotonous-spacing",

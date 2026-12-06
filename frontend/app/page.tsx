@@ -6,6 +6,7 @@ import { FamHeatmap } from "../components/FamHeatmap";
 import { LoadTrace } from "../components/LoadTrace";
 import { ModeBadge } from "../components/ModeBadge";
 import { ResultsPanel } from "../components/ResultsPanel";
+import { ScriptedEeg } from "../components/ScriptedEeg";
 import { Transcript } from "../components/Transcript";
 import { useTutor } from "../lib/use-tutor";
 
@@ -42,8 +43,11 @@ function Dashboard() {
             : <p>Scripted load changes with each lesson turn.</p>}
           <p>Use headphones for the voice session.</p>
         </div>
+        {snapshot?.scripted_load != null && (
+          <ScriptedEeg target={snapshot.scripted_load} paused={snapshot.stopped || !signalConnected} />
+        )}
         <div className="dashboard-grid">
-          <LoadTrace state={snapshot} />
+          <LoadTrace state={snapshot} connected={signalConnected} />
           <ModeBadge state={snapshot} />
           <Transcript replies={snapshot?.replies ?? []} />
           <FamHeatmap state={snapshot} connected={signalConnected}

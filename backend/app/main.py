@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from .fam import scripted_scenario
 from .results import RESULTS, reply_log, save_reply, summarize
 from .session import Session
-from .sources import ROOT, STEW_SUBJECT, ScriptedSource, StewReplaySource
+from .sources import ROOT, STEW_RATE, STEW_SUBJECT, ScriptedSource, StewReplaySource, scripted_eeg_clips
 
 load_dotenv(ROOT / ".env")
 ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000"}
@@ -55,6 +55,17 @@ async def signed_url(request: Request) -> JSONResponse:
 @app.get("/fam-scenario")
 def fam_scenario() -> dict:
     return scripted_scenario()
+
+
+@app.get("/scripted-eeg")
+def scripted_eeg() -> dict:
+    try:
+        clips = scripted_eeg_clips()
+    except OSError:
+        raise HTTPException(404, f"Add the STEW subject {STEW_SUBJECT:02d} recordings to data/stew.") from None
+    except ValueError:
+        raise HTTPException(422, "The STEW recordings do not contain usable EEG for the scripted lesson.") from None
+    return {"subject": STEW_SUBJECT, "sample_rate": STEW_RATE, "clips": clips}
 
 
 @app.get("/results")

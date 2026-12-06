@@ -31,7 +31,7 @@ def read_stew(directory: Path, subject: int, condition: str) -> np.ndarray:
 
 
 @lru_cache(maxsize=1)
-def replay_recordings() -> tuple[tuple[float, float], np.ndarray]:
+def replay_recordings() -> tuple[tuple[float, float], np.ndarray, int]:
     estimator = LoadEstimator(STEW_RATE)
     rest = read_stew(STEW_DIRECTORY, STEW_SUBJECT, "lo")
     estimator.set_baseline(rest[: 60 * STEW_RATE])
@@ -39,19 +39,60 @@ def replay_recordings() -> tuple[tuple[float, float], np.ndarray]:
     task = read_stew(STEW_DIRECTORY, STEW_SUBJECT, "hi")
     if len(task) < 2 * STEW_RATE or len(task) % STEW_RATE:
         raise ValueError("The replay must contain at least two whole seconds of EEG.")
-    return estimator.baseline, task
+
+    # Start at a clean stretch so the first trace is visible during the demo.
+    clean_run = 0
+    first_clean = None
+    for start in range(0, len(task) - estimator.window_size + 1, STEW_RATE):
+        if estimator.raw_load(task[start : start + estimator.window_size]) is None:
+            clean_run = 0
+            continue
+        if first_clean is None:
+            first_clean = start
+        clean_run += 1
+        if clean_run == 3:
+            return estimator.baseline, task, start - 2 * STEW_RATE
+    return estimator.baseline, task, first_clean or 0
+
+
+@lru_cache(maxsize=1)
+def scripted_eeg_clips() -> list[dict]:
+    (mean, deviation), task, _ = replay_recordings()
+    estimator = LoadEstimator(STEW_RATE)
+    candidates = []
+    for start in range(0, len(task) - estimator.window_size + 1, STEW_RATE):
+        window = task[start : start + estimator.window_size]
+        if (load := estimator.raw_load(window)) is not None:
+            candidates.append(((load - mean) / deviation, window))
+    if not candidates:
+        raise ValueError("The STEW task recording contains no clean EEG windows.")
+
+    clips = []
+    for target in dict.fromkeys(SCRIPT):
+        load, window = min(candidates, key=lambda candidate: abs(candidate[0] - target))
+        clips.append({
+            "target": target,
+            "score": load,
+            "samples": estimator.filter_window(window).tolist(),
+        })
+    return clips
 
 
 class StewReplaySource:
     def __init__(self) -> None:
-        baseline, self.task = replay_recordings()
+        baseline, self.task, self.position = replay_recordings()
         self.estimator = LoadEstimator(STEW_RATE)
         self.estimator.baseline = baseline
-        self.position = 0
+        # Keep continuous display smoothing independent of playback-gated scoring.
+        self.trace_estimator = LoadEstimator(STEW_RATE)
+        self.trace_estimator.baseline = baseline
+        self.previous_end: int | None = None
 
     def read(self) -> np.ndarray | None:
-        end = self.position + STEW_RATE
-        self.position = (self.position + STEW_RATE) % len(self.task)
-        if end < 2 * STEW_RATE:
+        start = self.position
+        end = start + STEW_RATE
+        previous_end, self.previous_end = self.previous_end, end
+        self.position = end % len(self.task)
+        if previous_end != start:
             return None
         return self.task[end - 2 * STEW_RATE : end]

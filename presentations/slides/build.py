@@ -14,9 +14,10 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # ---------------------------------------------------------------- CONFIG ---
 TEAM = ""  # e.g. "Ada Lovelace · Alan Turing · Grace Hopper"; empty hides it
 # Measured ElevenLabs trials. None -> slide shows the target instead.
-COMPLIANCE_B = None  # passes out of 10, e.g. 9
-COMPLIANCE_C = None  # passes out of 10, e.g. 8
-LATENCY_MS = None    # median Next -> first audio, e.g. 420
+COMPLIANCE_B = 3     # passes (results/presentation-replies.jsonl)
+COMPLIANCE_C = 3
+TRIALS = 3           # replies logged per mode so far
+LATENCY_MS = 298     # median Next -> first audio, n=8, range 266-450 ms
 # ----------------------------------------------------------------------------
 
 stew = json.loads((SRC / "assets" / "stew.json").read_text())
@@ -116,7 +117,7 @@ def lead(y, k, v):
 slides[4] = page(4, f"""
 <div class="kick" style="top:180px">Load estimator</div>
 <h1 style="top:224px;width:1180px">From raw EEG to one number</h1>
-{lead(430, "Gate:", "only 2 s windows that fall wholly inside tutor speech count.")}
+{lead(430, "Gate:", "only 2 s windows wholly inside confirmed tutor playback count.")}
 {lead(520, "Clean:", "1–40 Hz band-pass, 60 Hz notch, reject any window beyond ±100 µV.")}
 {lead(610, "Measure:", "Welch power. Theta from frontal AF3/AF4, alpha from temporal T7/T8.")}
 {lead(700, "Normalize:", "z-score against the student's own 60 s rest baseline, then smooth.")}
@@ -195,7 +196,7 @@ slides[6] = page(6, f"""
 <div class="ct" style="left:1430px;top:410px;font-size:26px;color:#fff">FAM on</div>
 <div class="abs" style="left:1430px;top:458px;font:900 90px/1 Outfit;color:#FF9A4D">B</div>
 <div class="cb" style="left:1430px;top:572px;width:360px;font-size:25px;color:#fff">Same 0.60 now beats <b>0.53</b>. It acts early.</div>
-<div class="cb" style="left:904px;top:690px;width:920px;font-size:27px"><b>Scripted scenario:</b> three rising turns on dense-jargon segments taught W[jargon, overload] ≈ 0.29. A planned jargon segment then lowers the B threshold from 0.80 to 0.53.</div>
+<div class="cb" style="left:904px;top:690px;width:920px;font-size:27px"><b>Scripted scenario:</b> three rising turns on dense-jargon segments taught W[jargon, overload] ≈ 0.29 (0.27 after two calm turns decay it). A planned jargon segment then lowers the B threshold from 0.80 to 0.53.</div>
 <div class="abs" style="left:904px;top:840px;width:920px;font:600 22px/1.4 Urbanist;color:#444">Inspired by Gribkova et al. (UIUC) on associative matrices. Local, online, no backpropagation. Weights from replay or scripted data are illustrative.</div>
 """)
 
@@ -206,10 +207,10 @@ def pin(x, y, n):
 slides[7] = page(7, f"""
 <div class="kick" style="top:98px">Live demo</div>
 <h1 style="top:142px;width:1700px">Watch the tutor adapt</h1>
-<div class="abs" style="left:96px;top:300px;width:1100px;height:700px;border-radius:28px;overflow:hidden;background:#10191E;box-shadow:0 18px 50px rgba(17,17,17,.25)">
+<div class="abs" style="left:96px;top:300px;width:1100px;height:740px;border-radius:28px;overflow:hidden;background:#10191E;box-shadow:0 18px 50px rgba(17,17,17,.25)">
   <img src="assets/dashboard.png" style="width:1100px;display:block">
 </div>
-{pin(560, 322, 1)}{pin(930, 322, 2)}{pin(262, 640, 3)}{pin(985, 640, 4)}
+{pin(79, 386, 1)}{pin(749, 386, 2)}{pin(79, 716, 3)}{pin(749, 716, 4)}
 <div class="abs" style="left:1260px;top:300px;width:564px;font:400 28px/1.35 Urbanist">
   <div style="font:800 22px Urbanist;letter-spacing:.2em;text-transform:uppercase;margin-bottom:20px">On screen</div>
   <div style="margin-bottom:12px"><b class="blue" style="font-weight:800">1 Load trace</b> with live B and C thresholds</div>
@@ -222,7 +223,7 @@ slides[7] = page(7, f"""
   <div style="margin-bottom:10px">Run the FAM scenario: A vs B.</div>
   <div>Stop the signal: back to A in 10 s.</div>
 </div>
-<div class="abs" style="left:96px;top:1020px;font:600 18px Urbanist;color:#666">Scripted load shown. Tutor text in this capture was injected for the screenshot.</div>
+<div class="abs" style="left:96px;top:1048px;font:600 18px Urbanist;color:#666">Scripted load. Reply text replayed from logged tutor replies, not a live call.</div>
 """)
 
 # 08 -------------------------------------------------------------- EVIDENCE
@@ -241,9 +242,9 @@ if COMPLIANCE_B is None or COMPLIANCE_C is None:
     comp = ('<div class="abs" style="left:1316px;top:560px;font:900 64px/1 Outfit;color:#fff">≥ 8 / 10</div>'
             '<div class="cb" style="left:1316px;top:640px;width:470px;font-size:25px;color:#fff">target per mode. Sentence-limit pass rate for B and C replies.</div>')
 else:
-    comp = (f'<div class="abs" style="left:1316px;top:560px;font:900 64px/1 Outfit;color:#fff">B {COMPLIANCE_B}/10 · C {COMPLIANCE_C}/10</div>'
-            '<div class="cb" style="left:1316px;top:640px;width:470px;font-size:25px;color:#fff">replies met the sentence limit (target ≥ 8 per mode).</div>')
-lat = ("target &lt; 500 ms from Next to first audio" if LATENCY_MS is None else f"median {LATENCY_MS} ms from Next to first audio")
+    comp = (f'<div class="abs" style="left:1316px;top:545px;font:900 60px/1 Outfit;color:#fff">B {COMPLIANCE_B}/{TRIALS} · C {COMPLIANCE_C}/{TRIALS}</div>'
+            '<div class="cb" style="left:1316px;top:625px;width:470px;font-size:25px;color:#fff">replies met the sentence limit. A first small run; target is 8 of 10 per mode.</div>')
+lat = ("target &lt; 500 ms from Next to first audio" if LATENCY_MS is None else f"median {LATENCY_MS} ms Next to first audio (n=8, range 266–450 ms)")
 slides[8] = page(8, f"""
 <div class="kick" style="top:98px">Evidence</div>
 <h1 style="top:142px;width:1700px">What we actually measured</h1>
@@ -254,14 +255,14 @@ slides[8] = page(8, f"""
 {chart}
 <div class="card" style="left:688px;top:380px;width:544px;height:560px"></div>
 <div class="ct" style="left:724px;top:414px;font-size:26px">Does the logic hold?</div>
-<div class="abs" style="left:724px;top:458px;font:900 100px/1 Outfit">11<span style="font-size:54px">/11</span></div>
+<div class="abs" style="left:724px;top:458px;font:900 100px/1 Outfit">16<span style="font-size:54px">/16</span></div>
 <div class="cb" style="left:724px;top:572px;width:472px;font-size:24px;line-height:1.3">automated tests pass.</div>
-<div class="cb" style="left:724px;top:640px;width:472px;font-size:26px;line-height:1.5">Listening gate<br>Hysteresis A→B→C→A<br>FAM weight 0.29, threshold 0.53<br>Short-turn pooling and reset<br>API and session behaviour</div>
+<div class="cb" style="left:724px;top:640px;width:472px;font-size:26px;line-height:1.5">Playback-interval gate<br>Hysteresis A→B→C→A<br>FAM weight 0.29, threshold 0.53<br>Short-turn pooling and reset<br>Replay playback gate, WebSocket</div>
 <div class="card black" style="left:1280px;top:380px;width:544px;height:560px"></div>
 <div class="ct" style="left:1316px;top:414px;font-size:26px;color:#fff">Does the voice obey?</div>
-<div class="cb" style="left:1316px;top:470px;width:470px;font-size:24px;line-height:1.3;color:#fff">ElevenLabs replies, 10 per mode</div>
+<div class="cb" style="left:1316px;top:470px;width:470px;font-size:24px;line-height:1.3;color:#fff">ElevenLabs agent, logged replies</div>
 {comp}
-<div class="abs" style="left:1316px;top:790px;width:470px;font:800 26px/1.3 Outfit;color:#FF9A4D">{lat}</div>
+<div class="abs" style="left:1316px;top:770px;width:470px;font:800 26px/1.3 Outfit;color:#FF9A4D">{lat}</div>
 <div class="abs" style="left:96px;top:976px;width:1728px;font:600 20px/1.35 Urbanist;color:#444">STEW is a paired rest/task dataset, 14-channel EPOC at 128 Hz. A 30/48 split is modest, so the load score is a rough estimate, not a diagnostic.</div>
 """)
 
@@ -287,8 +288,27 @@ slides[9] = page(9, """
   Medical or accessibility use.</div>
 """)
 
-# 10 ---------------------------------------------------------------- NEXT
-slides[10] = page(10, f"""
+# 10 ------------------------------------------------------------ APPLICATIONS
+slides[10] = page(10, """
+<div class="kick" style="top:98px">Where it could go</div>
+<h1 style="top:142px;width:1750px">Possible clinical uses</h1>
+<div class="card" style="left:96px;top:400px;width:544px;height:430px"></div>
+<div class="badge" style="left:132px;top:436px">01</div>
+<div class="ct" style="left:132px;top:520px">Students with ADHD</div>
+<div class="cb" style="left:132px;top:580px;width:472px;font-size:27px">Long spoken lessons are hard to hold. Shorter chunks and a check-in, triggered when estimated load rises.</div>
+<div class="card" style="left:688px;top:400px;width:544px;height:430px"></div>
+<div class="badge" style="left:724px;top:436px">02</div>
+<div class="ct" style="left:724px;top:520px">Non-speaking users</div>
+<div class="cb" style="left:724px;top:580px;width:472px;font-size:27px">The loop needs no speech from the learner. EEG and a <b>Next</b> button drive it, so people who cannot or prefer not to talk can still steer a voice tutor.</div>
+<div class="card black" style="left:1280px;top:400px;width:544px;height:430px"></div>
+<div class="badge" style="left:1316px;top:436px">03</div>
+<div class="ct" style="left:1316px;top:520px;color:#fff">Rehab &amp; language</div>
+<div class="cb" style="left:1316px;top:580px;width:472px;font-size:27px;color:#fff">Aphasia or brain-injury therapy and second-language listening, where pacing and plainer wording matter.</div>
+<div class="abs" style="left:96px;top:890px;width:1728px;font:700 24px/1.4 Urbanist"><span class="blue">Not validated.</span> We have tested none of these groups. The load score is a rough estimate validated only on a public lab EEG dataset, and this is not a medical or diagnostic tool. Each use needs clinical study first.</div>
+""")
+
+# 11 ---------------------------------------------------------------- NEXT
+slides[11] = page(11, f"""
 <div class="kick" style="top:180px">What's next</div>
 <h1 style="top:224px;width:1180px">From replay to a real brain in the loop</h1>
 {lead(470, "Live EEG:", "Muse 2 or OpenBCI streamed through BrainFlow.")}
@@ -298,6 +318,42 @@ slides[10] = page(10, f"""
 <div class="pill" style="left:96px;top:880px;width:420px">THANK YOU</div>
 <div class="abs" style="left:550px;top:880px;font:600 24px/54px Urbanist">{TEAM or "NeuroFlow-FAM · NeuroHack Fall 2026"}</div>
 <img src="assets/ring.png" class="abs" style="left:1358px;top:0;width:562px;height:1080px;object-fit:cover;transform:scaleX(-1)">
+""")
+
+# 11 -------------------------------------------------------------- REFERENCES
+def ref(y, k, v):
+    return f'<div style="margin-bottom:26px"><b style="font-weight:800">{k}</b> {v}</div>'
+
+slides[12] = page(12, f"""
+<div class="kick" style="top:98px">Appendix</div>
+<h1 style="top:142px;width:1700px">References</h1>
+<div class="abs" style="left:96px;top:320px;width:1728px;font:400 25px/1.35 Urbanist">{ref(330, "NeuroChat (2025).", "Neuroadaptive AI chatbot driven by an EEG engagement index on a Muse headband. arxiv.org/html/2503.07599v2")}
+{ref(420, "Gribkova, Chowdhary &amp; Gillette (2024).", "Cognitive mapping and episodic memory emerge from simple associative learning rules. <i>Neurocomputing.</i> Inspiration for the FAM layer only.")}
+{ref(510, "STEW dataset.", "Simultaneous Task EEG Workload data set: 48 subjects, 14-channel Emotiv EPOC, 128 Hz, rest and task. ieee-dataport.org/open-access/stew-simultaneous-task-eeg-workload-dataset")}
+{ref(600, "EEG workload transfer study.", "Reports a 34.8-point gap between within- and cross-dataset accuracy. pmc.ncbi.nlm.nih.gov/articles/PMC13123318")}
+{ref(690, "AI vs human newscasters (2023).", "Voice type and brain response, <i>Frontiers in Psychology.</i> frontiersin.org/articles/10.3389/fpsyg.2023.1243078")}
+{ref(780, "ElevenLabs Agents.", "<i>contextual_update</i> client event and session overrides. elevenlabs.io/docs/agents-platform")}
+{ref(870, "Tools.", "BrainFlow Muse 2 support (planned live source), SciPy signal processing, FastAPI, Next.js, Recharts.")}</div>
+<div class="abs" style="left:96px;top:980px;font:600 20px/1.3 Urbanist;color:#444">FAM is inspired by, not a reimplementation of, the cited work. A provisional application number is not a granted patent.</div>
+""")
+
+# 12 ---------------------------------------------------------- AI DISCLOSURE
+slides[13] = page(13, """
+<div class="kick" style="top:98px">Appendix</div>
+<h1 style="top:142px;width:1700px">AI disclosure</h1>
+<div class="card" style="left:96px;top:380px;width:544px;height:520px"></div>
+<div class="badge" style="left:132px;top:416px">01</div>
+<div class="ct" style="left:132px;top:500px">In the product</div>
+<div class="cb" style="left:132px;top:560px;width:472px;font-size:27px">The tutor's voice and wording come from an <b>ElevenLabs conversational agent</b>. Our code only tells it which delivery mode and lesson segment to use. The load score is plain signal processing, not a model.</div>
+<div class="card" style="left:688px;top:380px;width:544px;height:520px"></div>
+<div class="badge" style="left:724px;top:416px">02</div>
+<div class="ct" style="left:724px;top:500px">In how we built it</div>
+<div class="cb" style="left:724px;top:560px;width:472px;font-size:27px"><b>Claude Code</b> (Anthropic) helped write and refactor the backend, dashboard, tests and docs, and generated these slide images from our proposal template. The head and ring illustrations come from that template.</div>
+<div class="card black" style="left:1280px;top:380px;width:544px;height:520px"></div>
+<div class="badge" style="left:1316px;top:416px">03</div>
+<div class="ct" style="left:1316px;top:500px;color:#fff">What stays human</div>
+<div class="cb" style="left:1316px;top:560px;width:472px;font-size:27px;color:#fff">The team chose the idea and the sources, ran the tests and voice trials, and checked the numbers shown. Every claim here traces to code, logged results or a cited source.</div>
+<div class="abs" style="left:96px;top:950px;font:600 22px/1.3 Urbanist;color:#444">AI-assisted output can contain errors. Please ask us about anything that looks off.</div>
 """)
 
 if __name__ == "__main__":

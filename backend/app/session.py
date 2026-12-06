@@ -100,9 +100,12 @@ class Session:
         if isinstance(self.source, StewReplaySource):
             window = self.source.read()
             start, self.previous_chunk_start = self.previous_chunk_start, previous_tick
-            if self.turn and self.turn.replay_valid and window is not None and start is not None:
+            if window is None:
+                return recovered
+            if self.turn and self.turn.replay_valid and start is not None:
                 self.turn.replay_windows.append((start, now, window))
-            return recovered
+            self.add_point(self.source.trace_estimator.observe(window), self.scorer.mode, now)
+            return True
         if self.turn is None:
             return recovered
         score = self.source.read(self.index)
@@ -110,7 +113,7 @@ class Session:
         self.add_point(score, self.turn.mode, now)
         return True
 
-    def add_point(self, score: float, mode: Mode, now: float) -> None:
+    def add_point(self, score: float | None, mode: Mode, now: float) -> None:
         self.trace.append({"second": round(now - self.started, 2), "load": score, "mode": mode})
 
     @property
@@ -136,7 +139,6 @@ class Session:
                     if any(left <= start and end <= right for left, right in turn.playback_intervals):
                         if (score := self.source.estimator.observe(window)) is not None:
                             turn.scores.append(score)
-                            self.add_point(score, turn.mode, end)
         elif not self.stopped:
             # Simulation supplies three equal scores even when a voice reply is too brief.
             level = self.source.read(self.index)
@@ -194,6 +196,7 @@ class Session:
             "mode": mode,
             "source": "stew" if isinstance(self.source, StewReplaySource) else "scripted",
             "replay_subject": STEW_SUBJECT,
+            "scripted_load": self.source.read(self.index) if isinstance(self.source, ScriptedSource) else None,
             "stopped": self.stopped,
             "signal_lost": self.signal_lost,
             "fam_enabled": self.fam_enabled,

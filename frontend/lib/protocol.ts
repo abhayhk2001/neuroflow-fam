@@ -8,7 +8,7 @@ export const modes = {
   MODE_C: { letter: "C", name: "Recovery", color: "var(--mode-c)", rule: "One sentence and a comprehension check" },
 };
 
-export type Point = { second: number; load: number; mode: Mode };
+export type Point = { second: number; load: number | null; mode: Mode };
 export type Reply = {
   turn: number;
   timestamp: string;
@@ -30,6 +30,7 @@ export type Snapshot = {
   mode: Mode;
   source: Source;
   replay_subject: number;
+  scripted_load: number | null;
   stopped: boolean;
   signal_lost: boolean;
   fam_enabled: boolean;

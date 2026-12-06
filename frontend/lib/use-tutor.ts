@@ -71,14 +71,14 @@ export function useTutor() {
       setApplied("");
       reconnectAttempts.current = 0;
     },
-    onError: () => {
+    onError: (message) => {
       if (voiceDesired.current && reconnectAttempts.current > 0) {
         scheduleReconnect();
         return;
       }
       if (voiceStarting) voiceDesired.current = false;
       setVoiceStarting(false);
-      setVoiceError("ElevenLabs reported a voice error. Check microphone permissions and agent settings.");
+      setVoiceError(message);
     },
     onDisconnect: ({ reason }) => {
       clearReplyTimer();

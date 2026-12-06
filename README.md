@@ -35,10 +35,10 @@ Browser (Next.js)                          Backend (FastAPI)
 ### Signal & Adaptation Pipeline
 
 1. **Signal Sources** (`backend/app/sources.py`):
-   - **Scripted:** Emits deterministic per-turn load levels (`[1.0, 1.8, 0.3]` from `backend/demo_timeline.json`) to demonstrate an `A → B → C → A` arc independently of reply duration.
+   - **Scripted:** Emits deterministic per-turn load levels (`[1.0, 1.8, 0.3]` from `backend/demo_timeline.json`) to demonstrate an `A → B → C → A` arc independently of reply duration. Each level displays the clean two-second STEW task clip with the closest z-score against the same subject's rest baseline.
    - **STEW Replay:** Uses subject `02` from the 14-channel, 128 Hz [STEW Simultaneous Task EEG Workload Dataset](https://ieee-dataport.org/open-access/stew-simultaneous-task-eeg-workload-dataset) (`AF3`, `AF4`, `T7`, `T8`), calibrated from the first 60 s of rest (`_lo`) and looping the task recording (`_hi`).
 2. **Listening Gate & Load Estimator** (`backend/app/signal.py`, `backend/app/session.py`):
-   - Collects 2 s windows (1 s step) strictly inside confirmed audio playback intervals (`playback_start` / `playback_stop`, bounded via `/ws` `clock_sync` and a 150 ms output guard, finalized 700 ms after playback stops).
+   - Scores tutor turns using 2 s windows (1 s step) strictly inside confirmed audio playback intervals (`playback_start` / `playback_stop`, bounded via `/ws` `clock_sync` and a 150 ms output guard, finalized 700 ms after playback stops).
    - Applies a 4th-order Butterworth band-pass filter (`1–40 Hz`), a `60 Hz` notch filter, and `±100 µV` post-filter artifact rejection.
    - Computes Welch power spectral density for frontal theta (`4–8 Hz`) and temporal alpha (`8–12 Hz`), producing $L = \ln(P_{\theta} / (P_{\alpha} + 10^{-12}))$, z-scored against the rest baseline and EMA-smoothed ($s = 0.4 z + 0.6 s_{\text{prev}}$).
 3. **Hysteresis & Turn Pooling** (`backend/app/modes.py`):
@@ -58,7 +58,7 @@ Browser (Next.js)                          Backend (FastAPI)
 The Next.js dashboard (`http://localhost:3000`) includes:
 
 - **Session Controls:** Switch between **Scripted** and **STEW replay**, **Stop/Resume signal**, **Reset**, **Connect voice**, and **Next**.
-- **Load Trace:** Live smoothed z-score plot with dynamic `Mode A / B / C` bands and threshold lines.
+- **Load Trace:** STEW starts at a clean stretch and plots z-scores before voice connects. Gaps indicate rejected EEG windows. Scripted mode displays the matched STEW EEG clip for the current segment and plots the scripted target during playback. Both modes show dynamic `Mode A / B / C` bands and threshold lines.
 - **Delivery Mode & Tutor Replies:** Current mode, progress across the 7-segment *"How a neuron fires"* lesson outline (`backend/lesson.json`), and transcript history with sentence counts.
 - **Feature Associations (FAM):** Live `5 × 3` weight heatmap, on/off toggle, and **Run FAM scenario** button comparing the same `0.60` load turn with FAM off (`MODE_A` at `0.80`) vs. FAM on (`MODE_B` at `0.53`).
 - **Evidence Panel:** STEW `X/48` paired rest/task chart, `MODE_B`/`MODE_C` sentence-rule compliance meters, Next-to-first-audio latency summary, and `MODE_A` vs. `MODE_C` side-by-side comparison.

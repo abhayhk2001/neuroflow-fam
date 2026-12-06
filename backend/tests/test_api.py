@@ -1,11 +1,13 @@
 from uuid import uuid4
 
 import httpx
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import main, sources
 from app.fam import scripted_scenario
+from app.signal import LoadEstimator
 
 
 def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
@@ -16,6 +18,7 @@ def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
             state = ws.receive_json()
             turn = state["turn"]
             assert state["mode"] == "MODE_A"
+            assert state["scripted_load"] == 1.0
             ws.send_json({"type": "clock_sync", "client_ms": 1500})
             clock = ws.receive_json()
             assert clock["type"] == "clock_sync" and clock["client_ms"] == 1500
@@ -29,6 +32,8 @@ def test_decision_logs_reply_and_survives_reconnect(tmp_path, monkeypatch):
             state = ws.receive_json()
             assert state["mode"] == "MODE_B"
             assert state["segment_number"] == 2
+            assert state["scripted_load"] == 1.8
+            assert state["trace"][-1]["load"] == 1.0
             assert "MODE_B" in state["context"]
         with client.websocket_connect(url) as ws:
             resumed = ws.receive_json()
@@ -43,6 +48,26 @@ def test_fam_scenario_endpoint_uses_acceptance_fixture():
         result = client.get("/fam-scenario")
     assert result.status_code == 200
     assert result.json() == scripted_scenario()
+
+
+def test_scripted_eeg_matches_each_target_to_a_clean_recorded_window(monkeypatch):
+    waveform = np.repeat(np.arange(5), sources.STEW_RATE)[:, None].repeat(4, axis=1)
+    raw_loads = (2.9, None, 4.55, 1.6)
+    monkeypatch.setattr(sources, "replay_recordings", lambda: ((1.0, 2.0), waveform, 0))
+    monkeypatch.setattr(LoadEstimator, "raw_load", lambda self, window: raw_loads[window[0, 0]])
+    monkeypatch.setattr(LoadEstimator, "filter_window", lambda self, window: window)
+    monkeypatch.setattr(main, "scripted_eeg_clips", sources.scripted_eeg_clips.__wrapped__)
+
+    with TestClient(main.app) as client:
+        response = client.get("/scripted-eeg")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["sample_rate"] == sources.STEW_RATE
+    assert [clip["target"] for clip in data["clips"]] == [1.0, 1.8, 0.3]
+    assert [clip["score"] for clip in data["clips"]] == pytest.approx([0.95, 1.775, 0.3])
+    for clip, start in zip(data["clips"], (0, 2, 3), strict=True):
+        assert clip["samples"] == waveform[start * sources.STEW_RATE : (start + 2) * sources.STEW_RATE].tolist()
 
 
 def test_fam_toggle_moves_thresholds_without_changing_mode_or_weights(monkeypatch):
