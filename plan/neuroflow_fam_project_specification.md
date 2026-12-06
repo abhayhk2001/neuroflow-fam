@@ -56,11 +56,11 @@ medical or accessibility tool. The load score is a rough estimate.
 | Assumption | Status | What the source shows |
 | :--- | :--- | :--- |
 | Consumer EEG can drive live adaptation | Partly supported | [NeuroChat](https://arxiv.org/html/2503.07599v2) (2025) used a Muse headband and an engagement index, beta/(alpha+theta), not cognitive load. Engagement rose; short-term learning did not differ significantly. |
-| Theta/alpha on a few channels separates load | Untested here `[⏳ ACK]` | Checked by the STEW test in Section 7. |
+| Theta/alpha on a few channels separates the STEW conditions | Measured | Task scores were higher for 30 of 48 subjects. There were 46 usable rest/task pairs. |
 | Cross-dataset transfer is hard | Supported, narrowly | One [workload study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13123318/) reports a 34.8-point gap between within-dataset and cross-dataset accuracy. This is not a cross-subject result. |
 | Voice type affects brain response | Weak support | A [2023 study](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1243078) compared AI and human newscasters. It did not isolate prosody. |
 | Associative matrices can support episodic memory | Supported for navigation | [Gribkova, Chowdhary & Gillette](https://experts.illinois.edu/en/publications/cognitive-mapping-and-episodic-memory-emerge-from-simple-associat/) (*Neurocomputing*, 2024) show spatial mapping and one-shot learning in a foraging agent. Our matrix is only inspired by it. 63/612,678 is a provisional application number, not a granted patent. |
-| ElevenLabs accepts mid-call context | Supported | [`contextual_update`](https://elevenlabs.io/docs/agents-platform/customization/events/client-to-server-events) is non-interrupting. How reliably the next reply obeys it is untested `[⏳ ACK]`. |
+| ElevenLabs accepts mid-call context | Measured on the demo agent | B and C each met the wording rule on 10 of 10 attempts. The [acceptance report](DEMO_ACCEPTANCE.md) records the trigger split and latency results. |
 | Speaking speed can change mid-call | `[⚠️ UNVERIFIED]` | Only a [session-start speed override](https://elevenlabs.io/docs/agents-platform/customization/personalization/overrides) was found. The core plan changes wording only. |
 
 ---
@@ -199,8 +199,11 @@ with the policy. They are not evidence of cause.
   API key stays on the backend.
 - **Frontend:** React (Next.js) and Tailwind CSS.
 - **Voice:** ElevenLabs Agents WebSocket API with `eleven_flash_v2_5`.
-- **Playback detection:** how the client knows agent audio is playing is
-  `[⚠️ UNVERIFIED]`.
+- **Playback detection.** The WebSocket SDK's output alignment marks the
+  start, and its listening transition marks the stop. The backend buffers
+  replay windows until the reply ends. It scores a window only if a confirmed
+  interval covers it in full, including the timing guard. Headphone output
+  timing on the presentation machine requires a dress rehearsal.
 
 Replay and scripted demos are **not closed-loop**: the recorded signal cannot
 react to the tutor. Label them on screen. Do not present FAM weights learned from
@@ -213,12 +216,12 @@ replay as meaningful.
 | Test | Procedure | Pass criterion |
 | :--- | :--- | :--- |
 | STEW sanity check | Offline, gate off. For each subject, compare median unnormalized `L` in the high-load and rest recordings. | Report how many of 48 subjects are higher under load. No pass mark is assumed. |
-| Gating | Feed signal with agent audio off. | No estimator updates. |
+| Gating | Feed replay while idle, across playback boundaries, and across a pause. | Only windows wholly inside one confirmed playback interval are scored. |
 | Hysteresis | Start in A, offset 0. End turns at 0.9, 0.7, 0.5; then at 1.6, 1.3, 1.0, 0.5. | B, B, A; then C, C, B, A. |
 | FAM layer | See below. | `MODE_B` with FAM on, `MODE_A` with it off. |
 | Short turns | Run 3 turns that together yield fewer than 3 clean windows. | Mode returns to `MODE_A`; `W` is unchanged. |
 | Mode compliance | 10 trials each of B and C. | Sentence limit met in at least 8 of 10 per mode; current audio is not cut. |
-| Latency `[⏳ ACK]` | Time from end of user speech to first agent audio chunk, with updates on. | Target under 500 ms. Report the measured value. |
+| Latency | Measure Next-to-first-audio and end-of-speech-to-first-audio with updates on. | Median target under 500 ms per trigger. Report the medians, ranges, sample counts, and timeouts separately. |
 | Signal loss | Stop the source mid-call. | Within about 10 s: warning and `MODE_A`; call stays up. |
 | Reconnect | Kill the WebSocket. | Reconnects and resends segment and mode. |
 

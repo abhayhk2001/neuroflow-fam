@@ -2,7 +2,9 @@
 
 ## Context
 
-This is a plan to build the PoC in `neuroflow_fam_project_specification.md` for NeuroHack Fall 2026. The goal is to win, so a reliable and visible demo plus clearly presented results matter more than completeness. The folder holds only the spec, notes and a slide deck; there is no code yet.
+This plan covers the NeuroHack Fall 2026 prototype and demo. The local tutor, Scripted and STEW sources, dashboard, and FAM scenario are implemented. The [project specification](neuroflow_fam_project_specification.md) defines the acceptance checks.
+
+The [acceptance report](DEMO_ACCEPTANCE.md) records the completed demo checks and the remaining timing limit.
 
 **Assumptions:** 24 hours, small team, no headset guaranteed. No public judging rubric was found for Fall 2026, so check it at kickoff.
 
@@ -48,8 +50,8 @@ Browser (Next.js)                        Backend (FastAPI)
   sendContextualUpdate(text)               source: scripted | STEW | live
 ```
 
-- **Playback detection:** use the SDK's `isSpeaking` / `onModeChange`. Debounce the speaking→listening change (start at 700 ms). The gate and turn end both use this debounced interval. This resolves the spec's unverified item, pending the hour 0-4 spike.
-- **Turn end:** take it from playback ending, not from `agent_response_complete`, which marks generation rather than playback.
+- **Playback detection.** Use the SDK's output alignment callback for start and its listening transition for stop. Bound the clock offset on the signal socket and apply the output guard on both sides of each interval. Score buffered STEW windows only within confirmed intervals. If timing or the connection is lost during a turn, discard its replay evidence.
+- **Turn end.** Finalize the reply 700 ms after the listening transition. A resumed playback interval cancels the pending completion.
 - **Reply trigger:** the user says "continue". Add a "Next" button that calls `sendUserMessage("continue")` for noisy rooms. It waits for the mode decision and sends the update first. On the voice path, speak only after a "mode set ✓" cue.
 - **Prompting:** put all three mode rules and the lesson outline in the agent's system prompt. Each `contextual_update` names the mode, its rules and the next segment, and says it replaces any earlier mode instruction. `sendContextualUpdate` takes only text, so do not rely on one update overwriting another.
 - **Order at turn end:** FAM update, readout for the next segment, mode decision, contextual update. Tests use the same order.
@@ -104,7 +106,7 @@ data/stew/           # sub01_lo.txt ... sub48_hi.txt
 - `lesson.json`: 6-8 segments, at least two jargon-heavy.
 - Signal-loss watchdog (10 s → `MODE_A` plus banner) and reconnect.
 - Log every reply, mode and timestamp to a JSONL file; the results panel reads from it.
-- Measure latency from the Next button's `sendUserMessage` to the first `onAudio` chunk, since the SDK does not expose end of user speech. Say on the slide that it excludes turn detection. Report it even if it misses 500 ms.
+- Measure two latencies. For Next, start at `sendUserMessage`. For spoken input, start at the last voiced sample on a synchronized waveform. End both at the first agent audio chunk. Report each median, range, sample count and timeouts against the 500 ms target.
 - Time a full dry run of the demo script with a stopwatch.
 
 ### Hours 14-18: FAM layer
@@ -159,6 +161,7 @@ A: ElevenLabs and bridge. B: signal, STEW and FAM. C: dashboard, lesson content,
 
 1. `uv run pytest`: hysteresis, FAM, short turns, gating.
 2. `uv run python analysis/stew_sanity.py`: prints X/48 and writes the figure.
-3. `uv run uvicorn app.main:app` and `npm run dev`; run the demo script with headphones.
-4. Manual: press "Stop signal" (warning and `MODE_A` within about 10 s, call stays up); kill the connection (reconnects and resends).
-5. 10 trials each of B and C through `compliance.py`; record latency.
+3. Run the servers with the commands in [README](../README.md), then run the demo with headphones.
+4. Press **Stop signal** in Mode C and verify a warning and Mode A within about 10 s. Drop the signal and voice sockets separately and check context restoration.
+5. Run 10 attempts each of B and C, five per trigger, and record both latency measurements. Count missing replies and timeouts in the denominator.
+6. Run the FAM API and WebSocket regressions. In the dashboard, verify that the 0.60 scenario shows A at the 0.80 threshold with FAM off and B at about 0.53 with FAM on.
