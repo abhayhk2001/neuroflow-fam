@@ -51,10 +51,13 @@ def test_fam_scenario_endpoint_uses_acceptance_fixture():
 
 
 def test_scripted_eeg_matches_each_target_to_a_clean_recorded_window(monkeypatch):
-    waveform = np.repeat(np.arange(5), sources.STEW_RATE)[:, None].repeat(4, axis=1)
-    raw_loads = (2.9, None, 4.55, 1.6)
+    rate = sources.STEW_RATE
+    waveform = np.repeat(np.arange(12), rate)[:, None].repeat(4, axis=1)
+    artifact = 7 * rate + 8
+    waveform[artifact, 2] = 150
+    raw_loads = {0: 2.9, 4: 4.55, 10: 1.6}
     monkeypatch.setattr(sources, "replay_recordings", lambda: ((1.0, 2.0), waveform, 0))
-    monkeypatch.setattr(LoadEstimator, "raw_load", lambda self, window: raw_loads[window[0, 0]])
+    monkeypatch.setattr(LoadEstimator, "raw_load", lambda self, window: raw_loads.get(window[0, 0]))
     monkeypatch.setattr(LoadEstimator, "filter_window", lambda self, window: window)
     monkeypatch.setattr(main, "scripted_eeg_clips", sources.scripted_eeg_clips.__wrapped__)
 
@@ -63,11 +66,14 @@ def test_scripted_eeg_matches_each_target_to_a_clean_recorded_window(monkeypatch
 
     assert response.status_code == 200
     data = response.json()
-    assert data["sample_rate"] == sources.STEW_RATE
+    assert data["sample_rate"] == rate
     assert [clip["target"] for clip in data["clips"]] == [1.0, 1.8, 0.3]
     assert [clip["score"] for clip in data["clips"]] == pytest.approx([0.95, 1.775, 0.3])
-    for clip, start in zip(data["clips"], (0, 2, 3), strict=True):
-        assert clip["samples"] == waveform[start * sources.STEW_RATE : (start + 2) * sources.STEW_RATE].tolist()
+    for clip, start, match in zip(data["clips"], (0, 1, 4), (0, 4, 10), strict=True):
+        expected_samples = waveform[start * rate : (start + 8) * rate].tolist()
+        expected_samples[artifact - start * rate][2] = None
+        assert clip["samples"] == expected_samples
+        assert (clip["match_start"], clip["match_end"]) == ((match - start) * rate, (match - start + 2) * rate)
 
 
 def test_fam_toggle_moves_thresholds_without_changing_mode_or_weights(monkeypatch):

@@ -4,12 +4,13 @@ from pathlib import Path
 
 import numpy as np
 
-from .signal import LoadEstimator
+from .signal import ARTIFACT_LIMIT, LoadEstimator
 
 BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parent
 STEW_DIRECTORY = ROOT / "data" / "stew"
 STEW_RATE = 128
+SCRIPTED_EEG_SECONDS = 8
 # Subject 01 has no clean windows in its first minute of rest.
 STEW_SUBJECT = 2
 # Order consumed by LoadEstimator: two frontal channels, then two temporal channels.
@@ -59,21 +60,27 @@ def replay_recordings() -> tuple[tuple[float, float], np.ndarray, int]:
 def scripted_eeg_clips() -> list[dict]:
     (mean, deviation), task, _ = replay_recordings()
     estimator = LoadEstimator(STEW_RATE)
+    view_size = min(SCRIPTED_EEG_SECONDS * STEW_RATE, len(task))
     candidates = []
     for start in range(0, len(task) - estimator.window_size + 1, STEW_RATE):
         window = task[start : start + estimator.window_size]
         if (load := estimator.raw_load(window)) is not None:
-            candidates.append(((load - mean) / deviation, window))
+            candidates.append(((load - mean) / deviation, start))
     if not candidates:
         raise ValueError("The STEW task recording contains no clean EEG windows.")
 
     clips = []
     for target in dict.fromkeys(SCRIPT):
-        load, window = min(candidates, key=lambda candidate: abs(candidate[0] - target))
+        load, match = min(candidates, key=lambda candidate: abs(candidate[0] - target))
+        start = min(max(0, match - (view_size - estimator.window_size) // 2), len(task) - view_size)
+        filtered = estimator.filter_window(task[start : start + view_size])
+        samples = np.where(np.abs(filtered) <= ARTIFACT_LIMIT, filtered, None)
         clips.append({
             "target": target,
             "score": load,
-            "samples": estimator.filter_window(window).tolist(),
+            "match_start": match - start,
+            "match_end": match - start + estimator.window_size,
+            "samples": samples.tolist(),
         })
     return clips
 

@@ -35,7 +35,7 @@ Browser (Next.js)                          Backend (FastAPI)
 ### Signal & Adaptation Pipeline
 
 1. **Signal Sources** (`backend/app/sources.py`):
-   - **Scripted:** Emits deterministic per-turn load levels (`[1.0, 1.8, 0.3]` from `backend/demo_timeline.json`) to demonstrate an `A → B → C → A` arc independently of reply duration. Each level displays the clean two-second STEW task clip with the closest z-score against the same subject's rest baseline.
+   - **Scripted:** Emits deterministic per-turn load levels (`[1.0, 1.8, 0.3]` from `backend/demo_timeline.json`) to demonstrate an `A → B → C → A` arc independently of reply duration. An eight-second STEW task excerpt highlights the clean two-second window with the closest z-score against the subject's rest baseline. Gaps mark out-of-range artifact peaks.
    - **STEW Replay:** Uses subject `02` from the 14-channel, 128 Hz [STEW Simultaneous Task EEG Workload Dataset](https://ieee-dataport.org/open-access/stew-simultaneous-task-eeg-workload-dataset) (`AF3`, `AF4`, `T7`, `T8`), calibrated from the first 60 s of rest (`_lo`) and looping the task recording (`_hi`).
 2. **Listening Gate & Load Estimator** (`backend/app/signal.py`, `backend/app/session.py`):
    - Scores tutor turns using 2 s windows (1 s step) strictly inside confirmed audio playback intervals (`playback_start` / `playback_stop`, bounded via `/ws` `clock_sync` and a 150 ms output guard, finalized 700 ms after playback stops).

@@ -1,6 +1,8 @@
 import numpy as np
 from scipy import signal
 
+ARTIFACT_LIMIT = 100
+
 
 class LoadEstimator:
     def __init__(self, rate: int) -> None:
@@ -16,7 +18,7 @@ class LoadEstimator:
 
     def raw_load(self, samples: np.ndarray) -> float | None:
         filtered = self.filter_window(samples)
-        if not np.all(np.isfinite(filtered)) or np.max(np.abs(filtered)) > 100:
+        if not np.all(np.isfinite(filtered)) or np.max(np.abs(filtered)) > ARTIFACT_LIMIT:
             return None
 
         frequencies, power = signal.welch(filtered, fs=self.rate, nperseg=self.rate, axis=0)

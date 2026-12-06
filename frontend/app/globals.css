@@ -197,7 +197,7 @@ nav a:first-child { color: var(--blue); }
 .eeg-channels { display: grid; grid-template-rows: repeat(4, 1fr); align-items: center; font-weight: 700; }
 .eeg-window {
   position: relative;
-  height: 112px;
+  height: 160px;
   overflow: hidden;
   border-radius: 6px;
   background: var(--blue-wash);

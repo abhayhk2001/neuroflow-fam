@@ -9,7 +9,13 @@ const AMPLITUDE_LIMIT = 100;
 type ScriptedEegData = {
   subject: number;
   sample_rate: number;
-  clips: { target: number; score: number; samples: number[][] }[];
+  clips: {
+    target: number;
+    score: number;
+    match_start: number;
+    match_end: number;
+    samples: (number | null)[][];
+  }[];
 };
 
 export function ScriptedEeg({ target, paused }: { target: number; paused: boolean }) {
@@ -17,7 +23,7 @@ export function ScriptedEeg({ target, paused }: { target: number; paused: boolea
   const [data, setData] = useState<ScriptedEegData | null>(null);
   const [error, setError] = useState("");
   const clip = data?.clips.find((candidate) => candidate.target === target);
-  const seconds = clip && data ? clip.samples.length / data.sample_rate : 2;
+  const seconds = clip && data ? clip.samples.length / data.sample_rate : 0;
   const empty = error || (paused ? "Signal paused" : data ? "No matching EEG clip" : "Loading STEW EEG");
 
   useEffect(() => {
@@ -34,23 +40,45 @@ export function ScriptedEeg({ target, paused }: { target: number; paused: boolea
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context || !clip || paused) return;
-    const { width, height } = canvas;
-    const laneHeight = height / channels.length;
-    context.clearRect(0, 0, width, height);
-    context.strokeStyle = getComputedStyle(canvas).getPropertyValue("--blue").trim();
-    context.lineWidth = 3;
 
-    channels.forEach((_, channel) => {
-      const center = laneHeight * (channel + 0.5);
-      context.beginPath();
-      clip.samples.forEach((values, index) => {
-        const x = index * width / clip.samples.length;
-        const y = center - values[channel] / AMPLITUDE_LIMIT * laneHeight * 0.45;
-        if (index === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
+    const observer = new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = canvas;
+      const pixelRatio = window.devicePixelRatio;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.scale(pixelRatio, pixelRatio);
+
+      const laneHeight = height / channels.length;
+      const sampleWidth = width / clip.samples.length;
+      const styles = getComputedStyle(canvas);
+      context.fillStyle = styles.getPropertyValue("--blue-panel").trim();
+      context.globalAlpha = 0.6;
+      context.fillRect(clip.match_start * sampleWidth, 0, (clip.match_end - clip.match_start) * sampleWidth, height);
+      context.globalAlpha = 1;
+      context.strokeStyle = styles.getPropertyValue("--blue").trim();
+      context.lineWidth = 1.25;
+
+      channels.forEach((_, channel) => {
+        const center = laneHeight * (channel + 0.5);
+        context.beginPath();
+        let drawing = false;
+        clip.samples.forEach((values, index) => {
+          const value = values[channel];
+          if (value === null) {
+            drawing = false;
+            return;
+          }
+          const x = index * sampleWidth;
+          const y = center - value / AMPLITUDE_LIMIT * laneHeight * 0.45;
+          if (drawing) context.lineTo(x, y);
+          else context.moveTo(x, y);
+          drawing = true;
+        });
+        context.stroke();
       });
-      context.stroke();
     });
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [clip, paused]);
 
   return (
@@ -59,7 +87,7 @@ export function ScriptedEeg({ target, paused }: { target: number; paused: boolea
         <div>
           <h2>Scripted EEG</h2>
           {clip && data && (
-            <p>STEW subject {String(data.subject).padStart(2, "0")} · Clip z-score {clip.score.toFixed(2)}</p>
+            <p>STEW subject {String(data.subject).padStart(2, "0")} · Shaded window z-score {clip.score.toFixed(2)}</p>
           )}
         </div>
         <div className="trace-reading">
@@ -73,11 +101,15 @@ export function ScriptedEeg({ target, paused }: { target: number; paused: boolea
         </div>
         <div className="eeg-window">
           {clip && !paused ? (
-            <canvas ref={canvasRef} width={2304} height={224} role="img"
-              aria-label={`Filtered STEW EEG for channels ${channels.join(", ")} over ${seconds} seconds`} />
+            <canvas ref={canvasRef} role="img"
+              aria-label={`Filtered STEW EEG for channels ${channels.join(", ")} over ${seconds} seconds. Shading marks the matched window. Gaps mark rejected artifact peaks.`} />
           ) : <span className="chart-empty" role={error ? "alert" : "status"}>{empty}</span>}
         </div>
-        <div className="eeg-time" aria-hidden="true"><span>0 s</span><span>{seconds / 2} s</span><span>{seconds} s</span></div>
+        {seconds > 0 && (
+          <div className="eeg-time" aria-hidden="true">
+            {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <span key={fraction}>{seconds * fraction} s</span>)}
+          </div>
+        )}
       </div>
     </figure>
   );
